@@ -1,49 +1,45 @@
-import axios from 'axios'
+import axios, { type InternalAxiosRequestConfig } from 'axios'
 
-/**
- * Axios client with CSRF token handling.
- * 
- * Spring Security expects the CSRF token in the X-XSRF-TOKEN header.
- * The token is read from the XSRF-TOKEN cookie.
- */
-const axiosInstance = axios.create({
-  baseURL: '/api/v1',
-  withCredentials: true, // Send cookies with every request
-  headers: {
-    'Content-Type': 'application/json',
-  },
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api/v1',
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
 })
 
-// Request interceptor: attach CSRF token from cookie to request header
-axiosInstance.interceptors.request.use(
-  (config) => {
-    // Read XSRF-TOKEN cookie and set X-XSRF-TOKEN header
-    const csrfToken = document.cookie
-      .split('; ')
-      .find((row) => row.startsWith('XSRF-TOKEN='))
-      ?.split('=')[1]
+const unsafeMethods = new Set(['post', 'put', 'patch', 'delete'])
+let csrfBootstrap: Promise<void> | undefined
 
-    if (csrfToken) {
-      config.headers['X-XSRF-TOKEN'] = csrfToken
-    }
+function readCookie(name: string): string | undefined {
+  const prefix = `${name}=`
+  const entry = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(prefix))
+  if (!entry) return undefined
 
-    return config
-  },
-  (error) => {
-    return Promise.reject(error)
+  try {
+    return decodeURIComponent(entry.slice(prefix.length))
+  } catch {
+    return entry.slice(prefix.length)
   }
-)
+}
 
-// Response interceptor: handle common errors
-axiosInstance.interceptors.response.use(
-  (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      // Unauthorized - redirect to login
-      window.location.href = '/login'
-    }
-    return Promise.reject(error)
+async function ensureCsrfCookie(): Promise<string | undefined> {
+  let token = readCookie('XSRF-TOKEN')
+  if (!token) {
+    csrfBootstrap ??= api.get('/health').then(() => undefined).finally(() => {
+      csrfBootstrap = undefined
+    })
+    await csrfBootstrap
+    token = readCookie('XSRF-TOKEN')
   }
-)
+  return token
+}
 
-export default axiosInstance
+api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  if (unsafeMethods.has((config.method ?? 'get').toLowerCase())) {
+    const token = await ensureCsrfCookie()
+    if (token) config.headers.set('X-XSRF-TOKEN', token)
+  }
+  return config
+})
+
+export { ensureCsrfCookie }
+export default api

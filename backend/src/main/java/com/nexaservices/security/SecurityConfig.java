@@ -105,7 +105,7 @@ public class SecurityConfig {
                     "/api/v1/auth/password-reset/**",
                     "/api/v1/health"
                 ).permitAll()
-                .requestMatchers("/api/v1/users/me").hasRole("CUSTOMER")
+                .requestMatchers("/api/v1/users/me").hasAnyRole("CUSTOMER", "SUPPORT_AGENT", "ADMIN")
                 // Actuator health/info (no sensitive detail exposed)
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                 // Everything else requires authentication
