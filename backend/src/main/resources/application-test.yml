@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:nexatest;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  flyway:
+    enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    database-platform: org.hibernate.dialect.H2Dialect
+
+  mail:
+    host: localhost
+    port: 3025
+
+server:
+  address: 127.0.0.1
+
+app:
+  document:
+    root: ${java.io.tmpdir}/nexa-test-documents
+  base-url: http://localhost:8080
+  password-reset:
+    token-expiry-minutes: 15
+    from-address: noreply@test.internal
+  rate-limit:
+    reset-request:
+      capacity: 100
+      refill-minutes: 1
+    reset-confirm:
+      capacity: 100
+      refill-minutes: 1
+  mode:
+    unsafe-abort: false

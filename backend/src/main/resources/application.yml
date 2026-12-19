@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: nexa-services
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/nexadb}
+    username: ${SPRING_DATASOURCE_USERNAME:nexauser}
+    password: ${SPRING_DATASOURCE_PASSWORD:changeme}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      # Flyway owns all DDL. Use 'validate' once migrations exist;
+      # 'none' during initial scaffold before V1 migration is written.
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+  security:
+    user:
+      # Disable Spring Boot's default auto-configured user
+      name: disabled
+      password: disabled
+
+server:
+  port: ${SERVER_PORT:8080}
+  # Do not bind to all interfaces in VULNERABLE mode without explicit instructor config
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: ${SERVER_SESSION_COOKIE_SECURE:false}
+        same-site: strict
+      timeout: 30m
+  error:
+    # Never expose stack traces to clients
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+# ── Application-specific configuration ──────────────────────────────────────
+app:
+  document:
+    # Absolute path inside the container where lab documents are stored.
+    # In Docker Compose this maps to the nexa_documents volume.
+    root: ${APP_DOCUMENT_ROOT:/app/documents}
+
+  base-url: ${APP_BASE_URL:http://localhost:8080}
+
+  password-reset:
+    token-expiry-minutes: ${APP_RESET_TOKEN_EXPIRY_MINUTES:15}
+    # Email address shown as the sender on reset emails
+    from-address: ${APP_RESET_FROM_ADDRESS:noreply@lab.nexaservices.internal}
+
+  rate-limit:
+    reset-request:
+      capacity: ${APP_RATE_LIMIT_RESET_REQUEST_CAPACITY:5}
+      refill-minutes: ${APP_RATE_LIMIT_RESET_REQUEST_REFILL_MINUTES:15}
+    reset-confirm:
+      capacity: ${APP_RATE_LIMIT_RESET_CONFIRM_CAPACITY:10}
+      refill-minutes: ${APP_RATE_LIMIT_RESET_CONFIRM_REFILL_MINUTES:60}
+
+  # Abort startup if VULNERABLE mode is detected with an unsafe server address.
+  # Set to false only in explicitly controlled lab environments.
+  mode:
+    unsafe-abort: ${APP_MODE_UNSAFE_ABORT:true}
