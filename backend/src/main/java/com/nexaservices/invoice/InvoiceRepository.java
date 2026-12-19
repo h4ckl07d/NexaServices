@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.UUID;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
+    long countByStatus(InvoiceStatus status);
     Page<Invoice> findByOwner_Id(UUID ownerId, Pageable pageable);
     Page<Invoice> findByOwner_IdAndStatus(UUID ownerId, InvoiceStatus status, Pageable pageable);
 

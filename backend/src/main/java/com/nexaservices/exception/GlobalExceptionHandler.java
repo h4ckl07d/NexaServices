@@ -2,6 +2,7 @@ package com.nexaservices.exception;
 
 import com.nexaservices.auth.EmailAlreadyExistsException;
 import com.nexaservices.auth.InvalidPasswordResetTokenException;
+import com.nexaservices.admin.InvalidAdministrativeRequestException;
 import com.nexaservices.document.DocumentTooLargeException;
 import com.nexaservices.document.InvalidDocumentException;
 import com.nexaservices.ticket.ClosedTicketException;
@@ -46,6 +47,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidResetToken(InvalidPasswordResetTokenException ex) {
         return ResponseEntity.badRequest()
                 .body(ErrorResponse.of(400, "Bad Request", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidAdministrativeRequestException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidAdministrativeRequest(InvalidAdministrativeRequestException ex) {
+        return ResponseEntity.badRequest().body(ErrorResponse.of(400, "Bad Request", ex.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

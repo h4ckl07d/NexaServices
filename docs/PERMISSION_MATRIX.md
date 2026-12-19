@@ -28,11 +28,11 @@ Authorization is enforced at the backend service layer for every protected resou
 |---|---|---|---|
 | GET | `/api/v1/users/me` | CUSTOMER, SUPPORT_AGENT, ADMIN | Own profile |
 | PUT | `/api/v1/users/me` | CUSTOMER, SUPPORT_AGENT, ADMIN | Own profile only |
-| GET | `/api/v1/admin/users` | ADMIN | List all users |
-| GET | `/api/v1/admin/users/{id}` | ADMIN | Any user |
-| PUT | `/api/v1/admin/users/{id}` | ADMIN | Update any user |
-| DELETE | `/api/v1/admin/users/{id}` | ADMIN | |
-| POST | `/api/v1/admin/users/{id}/roles` | ADMIN | Assign role |
+| GET | `/api/v1/admin/dashboard` | ADMIN | Aggregate statistics |
+| GET | `/api/v1/admin/users` | ADMIN | Paginated user list |
+| GET | `/api/v1/admin/users/{id}` | ADMIN | User profile and account state |
+| PUT | `/api/v1/admin/users/{id}/status` | ADMIN | Activate/deactivate; self-deactivation and removal of the last active admin are blocked |
+| PUT | `/api/v1/admin/users/{id}/roles` | ADMIN | Replace roles using the fixed role catalog; self-demotion and removal of the last active admin are blocked |
 
 ### Invoices
 
@@ -77,7 +77,6 @@ SUPPORT_AGENT has no invoice access beyond the customer context visible in a tic
 
 | Method | Path | Roles | Notes |
 |---|---|---|---|
-| GET | `/api/v1/admin/dashboard` | ADMIN | Aggregate statistics |
 | GET | `/api/v1/admin/audit` | ADMIN | Paginated audit log |
 
 ## Ownership enforcement rules

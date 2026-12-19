@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface TicketRepository extends JpaRepository<Ticket, UUID> {
+    long countByStatus(TicketStatus status);
     Page<Ticket> findByCustomer_Id(UUID customerId, Pageable pageable);
     Page<Ticket> findByAgent_Id(UUID agentId, Pageable pageable);
     Optional<Ticket> findByIdAndAgent_Id(UUID id, UUID agentId);

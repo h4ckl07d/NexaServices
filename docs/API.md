@@ -130,3 +130,21 @@ Ticket detail responses contain `id`, `subject`, `status`, a minimal `customer` 
 | `PUT /api/v1/admin/tickets/{id}` | `ADMIN`; JSON may contain `agentId` (a SUPPORT_AGENT user UUID), `status`, or both; at least one is required |
 
 Status transitions are `OPEN → IN_PROGRESS → RESOLVED`; a resolved ticket may be reopened to `IN_PROGRESS`. ADMINs may additionally close a resolved ticket. `CLOSED` is terminal, and closed tickets cannot receive messages. Agents can only access tickets assigned to them. Ticket creation, each posted message, assignment changes, and status changes create audit records. Pagination uses `page` from `0` through `1000000` and `size` from `1` through `100`.
+
+## Administrator endpoints
+
+All routes below require an authenticated `ADMIN` session. Authorization is enforced by the backend.
+
+| Method and route | Contract |
+|---|---|
+| `GET /api/v1/admin/dashboard` | Aggregate counts of users, account states, roles, invoices by status, documents, and tickets by status |
+| `GET /api/v1/admin/users?page=0&size=20` | Paginated user list, ordered by email |
+| `GET /api/v1/admin/users/{id}` | User profile and account state |
+| `PUT /api/v1/admin/users/{id}/status` | JSON `{"enabled": true}` activates an account; `false` deactivates it |
+| `PUT /api/v1/admin/users/{id}/roles` | JSON `{"roles": ["CUSTOMER"]}` replaces the user's roles; accepted roles are `CUSTOMER`, `SUPPORT_AGENT`, and `ADMIN` |
+| `GET /api/v1/admin/tickets?page=0&size=20` | Paginated list of all tickets |
+| `GET /api/v1/admin/tickets/{id}` | Ticket detail and message history |
+| `PUT /api/v1/admin/tickets/{id}` | Assign/reassign a SUPPORT_AGENT and/or perform an allowed status change |
+| `GET /api/v1/admin/audit?page=0&size=20` | Paginated audit entries, newest first |
+
+User and audit responses exclude password hashes, reset tokens, and session identifiers. Role updates must include at least one recognized role. An administrator cannot deactivate themselves, remove their own `ADMIN` role, or leave the system without an active administrator. Account-state and role changes are audited. Pagination uses `page` from `0` through `1000000` and `size` from `1` through `100`.
