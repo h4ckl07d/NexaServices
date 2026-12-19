@@ -1,6 +1,7 @@
 package com.nexaservices.common;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Generic pagination response wrapper.
@@ -21,12 +22,22 @@ public record PageResponse<T>(
             int size,
             long totalElements
     ) {
-        int totalPages = (int) Math.ceil((double) totalElements / size);
+        Objects.requireNonNull(content, "content must not be null");
+        if (page < 0) {
+            throw new IllegalArgumentException("page must be zero or greater");
+        }
+        if (size <= 0) {
+            throw new IllegalArgumentException("size must be greater than zero");
+        }
+        if (totalElements < 0) {
+            throw new IllegalArgumentException("totalElements must be zero or greater");
+        }
+        int totalPages = Math.toIntExact(totalElements / size + (totalElements % size == 0 ? 0 : 1));
         boolean first = page == 0;
-        boolean last = page >= totalPages - 1;
+        boolean last = totalPages == 0 || page >= totalPages - 1;
 
         return new PageResponse<>(
-                content,
+                List.copyOf(content),
                 page,
                 size,
                 totalElements,
