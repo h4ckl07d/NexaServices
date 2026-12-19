@@ -93,10 +93,10 @@ CREATE INDEX idx_prt_user ON password_reset_tokens(user_id);
 
 **Secure behaviour:** `used` is set to `TRUE` on first consumption; subsequent requests with the same token are rejected. **Vulnerable behaviour:** the `used` flag is never set, allowing token replay.
 
-### `tickets`
+### `support_tickets`
 
 ```sql
-CREATE TABLE tickets (
+CREATE TABLE support_tickets (
     id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     customer_id UUID         NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     agent_id    UUID         REFERENCES users(id) ON DELETE SET NULL,
@@ -106,8 +106,8 @@ CREATE TABLE tickets (
     updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_tickets_customer ON tickets(customer_id);
-CREATE INDEX idx_tickets_agent    ON tickets(agent_id);
+CREATE INDEX idx_support_tickets_customer ON support_tickets(customer_id);
+CREATE INDEX idx_support_tickets_agent    ON support_tickets(agent_id);
 ```
 
 ### `ticket_messages`
@@ -115,7 +115,7 @@ CREATE INDEX idx_tickets_agent    ON tickets(agent_id);
 ```sql
 CREATE TABLE ticket_messages (
     id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-    ticket_id  UUID        NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    ticket_id  UUID        NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
     author_id  UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     body       TEXT        NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -124,10 +124,10 @@ CREATE TABLE ticket_messages (
 CREATE INDEX idx_tmsg_ticket ON ticket_messages(ticket_id);
 ```
 
-### `audit_events`
+### `audit_logs`
 
 ```sql
-CREATE TABLE audit_events (
+CREATE TABLE audit_logs (
     id          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     actor_id    UUID         REFERENCES users(id) ON DELETE SET NULL,
     event_type  VARCHAR(100) NOT NULL,
@@ -136,8 +136,8 @@ CREATE TABLE audit_events (
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 
-CREATE INDEX idx_audit_actor ON audit_events(actor_id);
-CREATE INDEX idx_audit_time  ON audit_events(created_at);
+CREATE INDEX idx_audit_actor ON audit_logs(actor_id);
+CREATE INDEX idx_audit_time  ON audit_logs(created_at);
 ```
 
 ## Flyway migration plan
@@ -148,9 +148,14 @@ CREATE INDEX idx_audit_time  ON audit_events(created_at);
 | V2 | Create `invoices` |
 | V3 | Create `documents` |
 | V4 | Create `password_reset_tokens` |
-| V5 | Create `tickets`, `ticket_messages` |
-| V6 | Create `audit_events` |
+| V5 | Create `support_tickets`, `ticket_messages` |
+| V6 | Create `audit_logs` |
 | V7 | Insert seed roles (`CUSTOMER`, `SUPPORT_AGENT`, `ADMIN`) |
-| V8 | Insert synthetic seed users, invoices, documents, tickets (dev/lab environment only — controlled by `spring.flyway.locations`) |
 
-Seed migration (V8) is placed in `db/migration/seed/` and activated only when the `seed` Flyway location is included. Production-like deployments omit the seed location.
+| R__synthetic_development_data | Repeatable synthetic users, invoices, documents, support tickets, and messages; loaded only with `classpath:db/dev-seed` in development |
+
+The repeatable development seed is placed in `db/dev-seed/` and activated only when that Flyway location is included. Production-like deployments omit the seed location.
+
+## Synthetic development accounts
+
+The seed creates three `CUSTOMER`, two `SUPPORT_AGENT`, and one `ADMIN` account using `.test` email addresses. The account list and shared initial development password are documented in [`DATABASE_SEED.md`](DATABASE_SEED.md). These development-only credentials must be rotated by the instructor before the accounts are used outside an isolated local environment. Do not reuse them in production. The seed stores BCrypt hashes and uses stable IDs with `ON CONFLICT DO NOTHING`, so reruns do not reset rotated passwords or overwrite existing records.

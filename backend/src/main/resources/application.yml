@@ -10,8 +10,7 @@ spring:
 
   jpa:
     hibernate:
-      # Flyway owns all DDL. Use 'validate' once migrations exist;
-      # 'none' during initial scaffold before V1 migration is written.
+      # Flyway owns all DDL; Hibernate must not create or alter the schema.
       ddl-auto: none
     open-in-view: false
     properties:
@@ -21,7 +20,7 @@ spring:
 
   flyway:
     enabled: true
-    locations: classpath:db/migration
+    locations: ${SPRING_FLYWAY_LOCATIONS:classpath:db/migration}
     baseline-on-migrate: false
 
   mail:
