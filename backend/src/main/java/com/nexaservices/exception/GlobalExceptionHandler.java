@@ -2,6 +2,8 @@ package com.nexaservices.exception;
 
 import com.nexaservices.auth.EmailAlreadyExistsException;
 import com.nexaservices.auth.InvalidPasswordResetTokenException;
+import com.nexaservices.document.DocumentTooLargeException;
+import com.nexaservices.document.InvalidDocumentException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,6 +13,8 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -65,6 +69,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleRequestParameterValidation(Exception ex) {
         return ResponseEntity.badRequest()
                 .body(ErrorResponse.of(400, "Bad Request", "Request parameters are invalid"));
+    }
+
+    @ExceptionHandler({InvalidDocumentException.class, MissingServletRequestPartException.class})
+    public ResponseEntity<ErrorResponse> handleInvalidDocument(Exception ex) {
+        String message = ex instanceof InvalidDocumentException ? ex.getMessage() : "Required upload file is missing";
+        return ResponseEntity.badRequest().body(ErrorResponse.of(400, "Bad Request", message));
+    }
+
+    @ExceptionHandler({DocumentTooLargeException.class, MaxUploadSizeExceededException.class})
+    public ResponseEntity<ErrorResponse> handleUploadTooLarge(Exception ex) {
+        return ResponseEntity.status(413)
+                .body(ErrorResponse.of(413, "Payload Too Large", "Document exceeds the 5 MB upload limit"));
     }
 
     @ExceptionHandler(AuthenticationException.class)

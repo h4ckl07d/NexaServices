@@ -79,3 +79,32 @@ Requires `CUSTOMER`. Returns the invoice if owned by the caller. A different cus
 Customers and support agents receive `403` for admin invoice endpoints. Pagination and invoice status validation match the customer endpoints.
 
 No invoice download endpoint is defined in the approved API design, so this module exposes invoice data only.
+
+## Documents
+
+Document binaries are stored outside the application web root under `APP_DOCUMENT_ROOT` (default `/app/documents`). The Docker Compose backend mounts the persistent `nexa_documents` named volume at that path. Database records store a server-generated identifier and never use the client filename as a storage path. Download and delete operations canonicalize and constrain resolved file paths beneath the configured root.
+
+Uploaded files are limited to 5 MiB. The server accepts only PDF (`.pdf`, `application/pdf`), PNG (`.png`, `image/png`), JPEG (`.jpg`/`.jpeg`, `image/jpeg`), and DOCX (`.docx`, the OpenXML Word media type). Both the extension and declared content type must match a basic file signature/structure check. Upload endpoints require `multipart/form-data` and the standard CSRF header.
+
+| Method and path | Access and behavior |
+|---|---|
+| `GET /api/v1/documents?page=0&size=20` | `CUSTOMER`; returns a paginated list of the caller's documents, newest first |
+| `GET /api/v1/documents/{id}` | `CUSTOMER`; returns metadata for an owned document; another customer's document returns `403` |
+| `GET /api/v1/documents/{id}/download` | `CUSTOMER`; downloads an owned file as an attachment and records a `DOCUMENT_DOWNLOAD` audit event |
+| `POST /api/v1/admin/documents` | `ADMIN`; multipart fields `ownerId` (UUID), `file` (required), and optional `displayName`; creates the file and metadata, returning `201` |
+| `GET /api/v1/admin/documents/{id}` | `ADMIN`; returns metadata for any existing document |
+| `DELETE /api/v1/admin/documents/{id}` | `ADMIN`; removes the stored file and metadata, returning `204` |
+
+Document metadata has this shape:
+
+```json
+{
+  "id": "fd5e1c2b-2e9a-466d-8ae7-2f11fa048ddc",
+  "displayName": "assessment.pdf",
+  "mimeType": "application/pdf",
+  "fileSize": 1234,
+  "createdAt": "2026-12-01T10:00:00Z"
+}
+```
+
+Customer pagination uses `page` from `0` through `1000000` and `size` from `1` through `100`. Customers and support agents receive `403` for admin upload, metadata, and delete endpoints. Invalid/missing uploads return `400`; unsupported file signatures/types return `400`; files over 5 MiB return `413`; missing document IDs return `404`.

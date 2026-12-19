@@ -26,6 +26,10 @@ spring:
 
 server:
   address: 127.0.0.1
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
 
 management:
   health:

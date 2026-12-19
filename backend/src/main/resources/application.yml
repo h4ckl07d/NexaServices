@@ -46,6 +46,9 @@ server:
   # Do not bind to all interfaces in VULNERABLE mode without explicit instructor config
   address: ${SERVER_ADDRESS:127.0.0.1}
   servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
     session:
       cookie:
         http-only: true
