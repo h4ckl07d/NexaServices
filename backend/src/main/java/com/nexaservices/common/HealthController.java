@@ -1,6 +1,10 @@
 package com.nexaservices.common;
 
-import com.nexaservices.config.AppMode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,12 +20,11 @@ import java.util.Map;
 @RequestMapping("/api/v1")
 public class HealthController {
 
-    // Injected to verify the AppMode bean wires up correctly,
-    // but NOT returned in the response.
-    private final AppMode appMode;
+    private static final Logger log = LoggerFactory.getLogger(HealthController.class);
+    private final JdbcTemplate jdbcTemplate;
 
-    public HealthController(AppMode appMode) {
-        this.appMode = appMode;
+    public HealthController(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     /**
@@ -30,6 +33,13 @@ public class HealthController {
      */
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
-        return ResponseEntity.ok(Map.of("status", "UP"));
+        try {
+            jdbcTemplate.queryForObject("SELECT 1", Integer.class);
+            return ResponseEntity.ok(Map.of("status", "UP", "database", "UP"));
+        } catch (DataAccessException ex) {
+            log.warn("Database connectivity health check failed", ex);
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("status", "DOWN", "database", "DOWN"));
+        }
     }
 }

@@ -69,6 +69,9 @@ management:
 
 # ── Application-specific configuration ──────────────────────────────────────
 app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
   document:
     # Absolute path inside the container where lab documents are stored.
     # In Docker Compose this maps to the nexa_documents volume.

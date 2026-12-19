@@ -22,6 +22,7 @@ public class AppProperties {
     private Document document = new Document();
     private PasswordReset passwordReset = new PasswordReset();
     private RateLimit rateLimit = new RateLimit();
+    private Cors cors = new Cors();
     private ModeConfig mode = new ModeConfig();
 
     // ── Getters / setters ────────────────────────────────────────────────
@@ -37,6 +38,9 @@ public class AppProperties {
 
     public RateLimit getRateLimit() { return rateLimit; }
     public void setRateLimit(RateLimit rateLimit) { this.rateLimit = rateLimit; }
+
+    public Cors getCors() { return cors; }
+    public void setCors(Cors cors) { this.cors = cors; }
 
     public ModeConfig getMode() { return mode; }
     public void setMode(ModeConfig mode) { this.mode = mode; }
@@ -102,5 +106,13 @@ public class AppProperties {
 
         public boolean isUnsafeAbort() { return unsafeAbort; }
         public void setUnsafeAbort(boolean unsafeAbort) { this.unsafeAbort = unsafeAbort; }
+    }
+
+    public static class Cors {
+        @NotBlank
+        private String allowedOrigins = "http://localhost:5173";
+
+        public String getAllowedOrigins() { return allowedOrigins; }
+        public void setAllowedOrigins(String allowedOrigins) { this.allowedOrigins = allowedOrigins; }
     }
 }
