@@ -4,6 +4,9 @@ import com.nexaservices.auth.EmailAlreadyExistsException;
 import com.nexaservices.auth.InvalidPasswordResetTokenException;
 import com.nexaservices.document.DocumentTooLargeException;
 import com.nexaservices.document.InvalidDocumentException;
+import com.nexaservices.ticket.ClosedTicketException;
+import com.nexaservices.ticket.InvalidTicketAssignmentException;
+import com.nexaservices.ticket.InvalidTicketStatusTransitionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -81,6 +84,24 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUploadTooLarge(Exception ex) {
         return ResponseEntity.status(413)
                 .body(ErrorResponse.of(413, "Payload Too Large", "Document exceeds the 5 MB upload limit"));
+    }
+
+    @ExceptionHandler(InvalidTicketStatusTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidTicketTransition(InvalidTicketStatusTransitionException ex) {
+        return ResponseEntity.badRequest()
+                .body(ErrorResponse.of(400, "Bad Request", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidTicketAssignmentException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidTicketAssignment(InvalidTicketAssignmentException ex) {
+        return ResponseEntity.badRequest()
+                .body(ErrorResponse.of(400, "Bad Request", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ClosedTicketException.class)
+    public ResponseEntity<ErrorResponse> handleClosedTicket(ClosedTicketException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.of(409, "Conflict", ex.getMessage()));
     }
 
     @ExceptionHandler(AuthenticationException.class)

@@ -108,3 +108,25 @@ Document metadata has this shape:
 ```
 
 Customer pagination uses `page` from `0` through `1000000` and `size` from `1` through `100`. Customers and support agents receive `403` for admin upload, metadata, and delete endpoints. Invalid/missing uploads return `400`; unsupported file signatures/types return `400`; files over 5 MiB return `413`; missing document IDs return `404`.
+
+## Support tickets
+
+Ticket messages are returned in chronological order as part of ticket details. Message bodies are required, trimmed, and limited to 5000 characters. Ticket subjects are required and limited to 255 characters. Ticket statuses are `OPEN`, `IN_PROGRESS`, `RESOLVED`, and `CLOSED`.
+
+Ticket detail responses contain `id`, `subject`, `status`, a minimal `customer` object (`id`, `firstName`, `lastName`, `email`), nullable `assignedAgent` (`id`, `firstName`, `lastName`), chronological `messages`, `createdAt`, and `updatedAt`. Each message contains `id`, `authorId`, `authorName`, `body`, and `createdAt`. Responses do not expose password hashes or other account fields.
+
+| Method and path | Access and behavior |
+|---|---|
+| `POST /api/v1/tickets` | `CUSTOMER`; JSON `{"subject":"..."}` creates an `OPEN` ticket and returns `201` with its summary |
+| `GET /api/v1/tickets?page=0&size=20` | `CUSTOMER`; paginated list of own tickets |
+| `GET /api/v1/tickets/{id}` | `CUSTOMER`; own ticket details and message history; another customer's ticket returns `403` |
+| `POST /api/v1/tickets/{id}/messages` | `CUSTOMER`; JSON `{"body":"..."}` appends a message to an owned, non-closed ticket and returns `201` |
+| `GET /api/v1/agent/tickets?page=0&size=20` | `SUPPORT_AGENT`; paginated tickets assigned to the authenticated agent |
+| `GET /api/v1/agent/tickets/{id}` | `SUPPORT_AGENT`; details and history for an assigned ticket, including only the customer's ID, name, and email |
+| `POST /api/v1/agent/tickets/{id}/messages` | `SUPPORT_AGENT`; append a response to an assigned, non-closed ticket; returns `201` |
+| `PUT /api/v1/agent/tickets/{id}/status` | `SUPPORT_AGENT`; JSON `{"status":"IN_PROGRESS"}` updates an assigned ticket through an allowed transition |
+| `GET /api/v1/admin/tickets?page=0&size=20` | `ADMIN`; paginated list of all tickets |
+| `GET /api/v1/admin/tickets/{id}` | `ADMIN`; details and history for any ticket |
+| `PUT /api/v1/admin/tickets/{id}` | `ADMIN`; JSON may contain `agentId` (a SUPPORT_AGENT user UUID), `status`, or both; at least one is required |
+
+Status transitions are `OPEN → IN_PROGRESS → RESOLVED`; a resolved ticket may be reopened to `IN_PROGRESS`. ADMINs may additionally close a resolved ticket. `CLOSED` is terminal, and closed tickets cannot receive messages. Agents can only access tickets assigned to them. Ticket creation, each posted message, assignment changes, and status changes create audit records. Pagination uses `page` from `0` through `1000000` and `size` from `1` through `100`.

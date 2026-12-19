@@ -65,13 +65,13 @@ SUPPORT_AGENT has no invoice access beyond the customer context visible in a tic
 | GET | `/api/v1/tickets` | CUSTOMER | Own tickets only |
 | GET | `/api/v1/tickets/{id}` | CUSTOMER | Own ticket only |
 | POST | `/api/v1/tickets/{id}/messages` | CUSTOMER | Own ticket only |
-| GET | `/api/v1/agent/tickets` | SUPPORT_AGENT | Queue + assigned tickets |
-| GET | `/api/v1/agent/tickets/{id}` | SUPPORT_AGENT | Any ticket (minimum customer info) |
-| POST | `/api/v1/agent/tickets/{id}/messages` | SUPPORT_AGENT | Reply to ticket |
-| PUT | `/api/v1/agent/tickets/{id}/status` | SUPPORT_AGENT | Update status |
+| GET | `/api/v1/agent/tickets` | SUPPORT_AGENT | Tickets assigned to the authenticated agent |
+| GET | `/api/v1/agent/tickets/{id}` | SUPPORT_AGENT | Assigned ticket and minimum customer information |
+| POST | `/api/v1/agent/tickets/{id}/messages` | SUPPORT_AGENT | Reply to an assigned ticket |
+| PUT | `/api/v1/agent/tickets/{id}/status` | SUPPORT_AGENT | Update status on an assigned ticket using allowed transitions |
 | GET | `/api/v1/admin/tickets` | ADMIN | All tickets |
 | GET | `/api/v1/admin/tickets/{id}` | ADMIN | Any ticket |
-| PUT | `/api/v1/admin/tickets/{id}` | ADMIN | Full update |
+| PUT | `/api/v1/admin/tickets/{id}` | ADMIN | Assign/reassign a support agent and/or perform an allowed status change |
 
 ### Admin dashboard and audit
 
