@@ -11,6 +11,9 @@ services:
   backend:
     ports:
       - "8080:8080"  # Expose backend directly for API testing
+    environment:
+      # Include synthetic sample data only in the development override.
+      SPRING_FLYWAY_LOCATIONS: "classpath:db/migration,classpath:db/dev-seed"
 
   postgres:
     ports:
