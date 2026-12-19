@@ -1,0 +1,35 @@
+# ── Secrets and environment ───────────────────────────────────────────────────
+.env
+*.env.local
+docs/CREDENTIALS.md
+
+# ── Java / Maven ──────────────────────────────────────────────────────────────
+backend/target/
+*.class
+*.jar
+*.war
+*.nar
+!**/src/main/**/*.jar
+backend/.mvn/wrapper/maven-wrapper.jar
+
+# ── Frontend ──────────────────────────────────────────────────────────────────
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── IDEs ─────────────────────────────────────────────────────────────────────
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# Keep docker-compose files; ignore local override files
+docker-compose.override.yml

@@ -1,0 +1,102 @@
+# Nexa Services — Lab deployment Docker Compose
+#
+# IMPORTANT: This file is for the isolated lab environment.
+# - Only nginx exposes a host port.
+# - postgres and backend are on the internal network only.
+# - mailpit SMTP port is internal only; web UI is host-bound for instructor access.
+# - Set APP_MODE=VULNERABLE only with explicit instructor authorisation.
+#
+# Copy .env.example to .env and fill in secrets before running.
+
+services:
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${NGINX_HOST_PORT:-8080}:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - frontend_build:/usr/share/nginx/html:ro
+    networks:
+      - nexa_lab_net
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    expose:
+      - "8080"
+    environment:
+      APP_MODE: ${APP_MODE:-SECURE}
+      SERVER_ADDRESS: 0.0.0.0        # Nginx-to-backend; external traffic never reaches this directly
+      SERVER_SESSION_COOKIE_SECURE: "false"  # Nginx handles TLS; backend is plain HTTP internally
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-nexadb}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-nexauser}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      APP_DOCUMENT_ROOT: /app/documents
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      APP_MODE_UNSAFE_ABORT: "false"  # Safe: backend binds to 0.0.0.0 but only nginx is exposed
+    volumes:
+      - nexa_documents:/app/documents
+    networks:
+      - nexa_lab_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nexadb}
+      POSTGRES_USER: ${POSTGRES_USER:-nexauser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+    volumes:
+      - nexa_pgdata:/var/lib/postgresql/data
+    networks:
+      - nexa_lab_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexauser} -d ${POSTGRES_DB:-nexadb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    expose:
+      - "1025"   # SMTP — internal only; backend connects here
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"  # Web UI — instructor access only
+    environment:
+      MP_MAX_MESSAGES: "200"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+    networks:
+      - nexa_lab_net
+    restart: unless-stopped
+
+networks:
+  nexa_lab_net:
+    driver: bridge
+    internal: false   # Allows outbound (needed for Docker image pulls); students reach only the nginx port
+
+volumes:
+  nexa_pgdata:
+  nexa_documents:
+  frontend_build:
