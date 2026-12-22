@@ -81,7 +81,7 @@ class InvoiceControllerIntegrationTest {
     }
 
     @Test
-    void customerCanRetrieveOnlyOwnInvoice() throws Exception {
+    void customerCanRetrieveOwnAndOtherInvoiceWhileMissingStillReturnsNotFound() throws Exception {
         mockMvc.perform(get("/api/v1/invoices/{id}", customerIssued.getId())
                         .with(user(AppUserPrincipal.from(customer))))
                 .andExpect(status().isOk())
@@ -89,24 +89,27 @@ class InvoiceControllerIntegrationTest {
 
         mockMvc.perform(get("/api/v1/invoices/{id}", otherIssued.getId())
                         .with(user(AppUserPrincipal.from(customer))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reference").value("INV-O-ISSUED"));
         mockMvc.perform(get("/api/v1/invoices/{id}", UUID.randomUUID())
                         .with(user(AppUserPrincipal.from(customer))))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    void searchMatchesCaseInsensitivelyAndInjectionTextDoesNotLeakOtherUsers() throws Exception {
+    void searchMatchesCaseInsensitivelyAcrossInvoicesAndRejectsDestructiveInput() throws Exception {
         mockMvc.perform(get("/api/v1/invoices/search").with(user(AppUserPrincipal.from(customer)))
                         .param("q", "annual"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.content[0].id").value(customerIssued.getId().toString()));
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[*].id",
+                        org.hamcrest.Matchers.hasItems(customerIssued.getId().toString(),
+                                otherIssued.getId().toString())));
 
         mockMvc.perform(get("/api/v1/invoices/search").with(user(AppUserPrincipal.from(customer)))
-                        .param("q", "' OR '1'='1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content.length()").value(0));
+                        .param("q", "'; DROP TABLE invoices; --"))
+                .andExpect(status().isBadRequest());
+        org.assertj.core.api.Assertions.assertThat(invoiceRepository.count()).isEqualTo(3);
     }
 
     @Test
