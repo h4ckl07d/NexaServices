@@ -38,6 +38,10 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
     const token = await ensureCsrfCookie()
     if (token) config.headers.set('X-XSRF-TOKEN', token)
   }
+  // Let the browser set the multipart boundary; the instance default is application/json.
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers.delete('Content-Type')
+  }
   return config
 })
 
