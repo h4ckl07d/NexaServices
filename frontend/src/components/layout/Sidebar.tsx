@@ -4,21 +4,21 @@ import type { UserRole } from '../../types/auth'
 
 const navigation: Record<UserRole, { label: string; path: string; icon: typeof LayoutDashboard }[]> = {
   CUSTOMER: [
-    { label: 'Overview', path: '/customer', icon: LayoutDashboard },
+    { label: 'Overview', path: '/customer/dashboard', icon: LayoutDashboard },
+    { label: 'Profile', path: '/customer/profile', icon: Users },
     { label: 'Invoices', path: '/customer/invoices', icon: FileText },
     { label: 'Documents', path: '/customer/documents', icon: ScrollText },
     { label: 'Support', path: '/customer/support', icon: Headset },
   ],
   SUPPORT_AGENT: [
-    { label: 'Overview', path: '/support', icon: LayoutDashboard },
-    { label: 'Ticket queue', path: '/support/tickets', icon: Headset },
-    { label: 'Customers', path: '/support/customers', icon: Users },
+    { label: 'Dashboard', path: '/support/dashboard', icon: LayoutDashboard },
+    { label: 'Assigned tickets', path: '/support/tickets', icon: Headset },
   ],
   ADMIN: [
-    { label: 'Overview', path: '/admin', icon: LayoutDashboard },
+    { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'Users', path: '/admin/users', icon: Users },
     { label: 'Support tickets', path: '/admin/tickets', icon: Headset },
-    { label: 'Audit log', path: '/admin/audit', icon: Activity },
+    { label: 'Settings', path: '/admin/settings', icon: Activity },
   ],
 }
 
@@ -39,7 +39,7 @@ export function Sidebar({ role, mobileOpen, onClose }: {
       </div>
       <div className="sidebar__section-label">Workspace</div>
       <nav className="sidebar__nav" aria-label="Main navigation">
-        {navigation[role].map(({ label, path, icon: Icon }) => <NavLink key={path} to={path} end={path === `/${role === 'SUPPORT_AGENT' ? 'support' : role.toLowerCase()}`}
+        {navigation[role].map(({ label, path, icon: Icon }) => <NavLink key={path} to={path} end
           className={({ isActive }) => `sidebar__link ${isActive ? 'sidebar__link--active' : ''}`} onClick={onClose}>
           <Icon size={19} strokeWidth={1.8} /><span>{label}</span>
         </NavLink>)}

@@ -259,6 +259,59 @@ h1, h2, h3, .brand-name, .landing-brand { font-family: Manrope, 'DM Sans', sans-
 .not-found p { color: #7d898e; }.not-found .button { margin-top: 8px; }
 .sidebar-backdrop { display: none; }
 
+/* Workspace panels shared by customer, support and admin pages */
+.customer-page { display: flex; flex-direction: column; gap: 22px; }
+.customer-panel, .role-panel { padding: 22px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+.customer-panel__heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+.customer-panel__heading h2 { margin: 0 0 3px; color: #34454d; font-size: 1.05rem; letter-spacing: -.025em; }
+.customer-panel__heading p { margin: 0; color: #8b969b; font-size: .76rem; }
+.customer-stats, .role-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 13px; }
+.customer-stats article, .role-metrics article { display: flex; flex-direction: column; gap: 4px; padding: 17px 19px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+.customer-stats span, .role-metrics span { color: #859197; font-size: .7rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+.customer-stats strong, .role-metrics strong { color: #30434b; font-family: Manrope, sans-serif; font-size: 1.6rem; letter-spacing: -.045em; }
+.customer-stats small, .role-metrics small { color: #98a2a6; font-size: .72rem; }
+.list-toolbar, .role-toolbar, .ticket-create, .upload-panel { display: flex; flex-wrap: wrap; align-items: end; gap: 13px; }
+.list-toolbar .field, .role-toolbar .field { min-width: 220px; flex: 1; }
+.field-error { color: #b84f4f; font-size: .74rem; }
+.table-subtext { display: block; color: #95a0a4; font-size: .72rem; }
+.table-actions, .role-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.role-check { display: inline-flex; align-items: center; gap: 7px; color: #52616a; font-size: .8rem; cursor: pointer; }
+.text-button { padding: 0; border: 0; background: none; color: #44766c; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.text-button:hover { text-decoration: underline; }
+.text-button--danger { color: #b84f4f; }
+.pagination { display: flex; align-items: center; justify-content: flex-end; gap: 13px; color: #7f8b90; font-size: .78rem; }
+.status-pill { display: inline-flex; padding: 4px 9px; border-radius: 999px; background: #edf2f0; color: #58736b; font-size: .7rem; font-weight: 700; letter-spacing: .02em; text-transform: capitalize; }
+.status-pill--open, .status-pill--issued { background: #e8f2ed; color: #3f7a5f; }
+.status-pill--in_progress, .status-pill--draft { background: #fff2dc; color: #9a6a1f; }
+.status-pill--resolved, .status-pill--paid { background: #e7f1f7; color: #41728a; }
+.status-pill--overdue, .status-pill--closed { background: #f2eded; color: #8a6060; }
+.thread { display: flex; flex-direction: column; gap: 11px; }
+.message { padding: 14px 16px; border: 1px solid #e8edef; border-radius: 9px; background: #fbfcfc; }
+.message header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.message header strong { color: #40535b; font-size: .8rem; }
+.message time { color: #9aa4a8; font-size: .7rem; }
+.message p { margin: 0; color: #5d6b72; font-size: .83rem; line-height: 1.6; white-space: pre-wrap; }
+.context-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.context-card div { display: flex; flex-direction: column; gap: 3px; }
+.context-card span { color: #8e999e; font-size: .7rem; text-transform: uppercase; }
+.context-card strong { color: #44565d; font-size: .82rem; font-weight: 600; }
+.notice-panel { padding: 14px 16px; border: 1px solid #e4ebe8; border-radius: 9px; background: #f7faf8; color: #61756c; font-size: .8rem; }
+.back-link { display: inline-flex; color: #4b7a75; font-size: .78rem; font-weight: 600; }
+.back-link:hover { text-decoration: underline; }
+.recent-docs { display: flex; flex-direction: column; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.recent-docs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.recent-docs li > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 2px; }
+.document-icon { padding: 6px 8px; border-radius: 6px; background: #edf3f1; color: #6d8e84; font-size: .64rem; font-weight: 800; }
+.invoice-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 18px; }
+.invoice-detail div, .profile-identity { display: flex; flex-direction: column; gap: 5px; }
+.invoice-detail span { color: #8d989d; font-size: .72rem; text-transform: uppercase; }
+.form-note { margin: 0; color: #8b969b; font-size: .76rem; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.profile-identity { flex-direction: row; align-items: center; gap: 13px; margin-bottom: 18px; }
+.profile-avatar { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #e8f1ed; color: #527d70; font-weight: 800; }
+.profile-identity span { color: #8b969b; font-size: .78rem; }
+.ticket-messages { display: flex; flex-direction: column; gap: 11px; }
+
 @media (max-width: 1050px) {
   .sidebar { width: 218px; }
   .app-shell__main { margin-left: 218px; }
