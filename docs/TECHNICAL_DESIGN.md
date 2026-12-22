@@ -1,176 +1,86 @@
-# Nexa Services — Technical Design
+﻿# Technical Design
 
-## Stack
+## Overview
 
-| Component | Technology | Notes |
-|---|---|---|
-| Backend language | Java 25 | |
-| Backend framework | Spring Boot 4.2.x | Spring Framework 7, Jakarta EE 11 |
-| Build | Maven | |
-| API | Spring MVC REST | Base path `/api/v1` |
-| Security | Spring Security | Server-side HTTP session, HTTP-only cookies |
-| Persistence | PostgreSQL 16 + Spring Data JPA | Hibernate 7 |
-| Migrations | Flyway 11 | |
-| Frontend | React 19 + TypeScript + Vite | |
-| Routing | React Router 7 | |
-| HTTP client | Axios | Sends CSRF token header |
-| Server state | TanStack Query v5 | |
-| Forms | React Hook Form + Zod | |
-| Production frontend | Nginx | Serves build, proxies `/api/v1` |
-| Email (lab) | Mailpit | Internal SMTP sink + web UI; no real email sent |
-| Rate limiting | Bucket4j `bucket4j_jdk17-core` 8.23.x | In-memory, single-instance |
-| Deployment | Docker Compose | |
+Nexa Services is a deliberately vulnerable training lab implemented as a Spring Boot backend + React frontend, deployed by Docker Compose behind Nginx.
 
-> All dependency versions must be verified against Spring Boot 4.2.x managed BOMs before introduction.
+The design prioritizes:
+- realistic SaaS behavior,
+- self-contained local deployment,
+- bounded intentional weaknesses for training,
+- clear operational/reset workflow.
 
-## Deployment topology
+## Runtime architecture
 
-```
-                    ┌─────────────────────────────────────────────────────┐
-                    │  Docker Compose — lab network (private bridge)       │
-                    │                                                       │
- Student browser ──►│  nginx:443/80  ──► backend:8080  ──► postgres:5432  │
- (host port 443)    │                (internal only)   (internal only)     │
-                    └─────────────────────────────────────────────────────┘
-```
+### Services (Docker Compose)
 
-- Only `nginx` binds a host port.
-- `backend` and `postgres` are internal-only.
-- Nginx serves the React build and proxies `/api/v1/*` to `http://backend:8080`.
-- Same-origin arrangement simplifies cookie and CSRF configuration.
-- Local development: Vite dev server proxies `/api/v1/*` to `http://localhost:8080`.
+- **frontend** (Nginx, published to localhost): serves frontend static assets and proxies `/api/v1/*` to backend.
+- **backend** (internal only): Spring Boot API, session auth, business logic, Flyway migrations, synthetic seed loading.
+- **postgres** (internal only): persistent relational data store.
+- **mailpit** (SMTP internal, UI localhost-bound): captures password-reset emails for synthetic accounts.
 
-## Backend package structure
+### Network and exposure
 
-```
-com.nexaservices
-  ├── auth/
-  │     ├── AuthController
-  │     ├── AuthService
-  │     ├── PasswordResetService (interface)
-  │     ├── SecurePasswordResetService
-  │     ├── VulnerablePasswordResetService
-  │     └── dto/  (LoginRequest, RegisterRequest, PasswordResetRequest, …)
-  ├── user/
-  │     ├── UserController
-  │     ├── UserService
-  │     ├── UserRepository
-  │     └── dto/
-  ├── invoice/
-  │     ├── InvoiceController
-  │     ├── InvoiceService (interface)
-  │     ├── SecureInvoiceService
-  │     ├── VulnerableInvoiceService
-  │     ├── InvoiceRepository
-  │     └── dto/
-  ├── document/
-  │     ├── DocumentController
-  │     ├── DocumentService (interface)
-  │     ├── SecureDocumentService
-  │     ├── VulnerableDocumentService
-  │     ├── DocumentRepository
-  │     └── dto/
-  ├── support/
-  │     ├── TicketController
-  │     ├── TicketService
-  │     ├── TicketRepository
-  │     ├── MessageRepository
-  │     └── dto/
-  ├── admin/
-  │     ├── AdminController
-  │     ├── AdminService
-  │     └── dto/
-  ├── audit/
-  │     ├── AuditEvent  (entity)
-  │     ├── AuditRepository
-  │     └── AuditService
-  ├── security/
-  │     ├── SecurityConfig
-  │     ├── CsrfConfig
-  │     ├── SessionConfig
-  │     └── AppUserDetailsService
-  ├── config/
-  │     ├── AppMode  (enum: SECURE, VULNERABLE)
-  │     ├── AppModeConfig  (reads APP_MODE, exposes bean)
-  │     ├── StartupValidator  (rejects VULNERABLE in unsafe environments)
-  │     └── ModeConditions  (Spring @Conditional helpers)
-  ├── common/
-  │     ├── PageResponse<T>
-  │     └── ApiResponse<T>
-  └── exception/
-        ├── GlobalExceptionHandler
-        └── ErrorResponse
-```
+- Private Docker bridge network.
+- Only nginx and Mailpit UI publish localhost host ports.
+- Backend and Postgres are not directly reachable from the host.
+- Mailpit SMTP is only reachable inside the Docker network.
 
-## Application mode strategy
+## Application architecture
 
-```
-APP_MODE env var
-      │
-      ▼
-  AppModeConfig
-      │  produces AppMode bean
-      ▼
-  @ConditionalOnAppMode(SECURE)   → SecureInvoiceService
-  @ConditionalOnAppMode(VULNERABLE) → VulnerableInvoiceService
-```
+### Backend
+- Java 25 / Spring Boot application under `backend/`.
+- Feature-oriented packages (`auth`, `user`, `invoice`, `document`, `support`, `admin`, `audit`, `config`, `security`, `common`, `exception`).
+- Spring MVC REST API under `/api/v1`.
+- Spring Security with server-side HTTP sessions.
+- CSRF protection for cookie-authenticated state-changing requests.
+- Spring Data JPA + Flyway.
 
-Each of the four vulnerable features is backed by a service interface with two implementations. Spring conditional configuration selects one at startup. No `if (mode == VULNERABLE)` blocks appear in controllers or shared business code.
+### Frontend
+- React + TypeScript + Vite SPA under `frontend/`.
+- Served by nginx in Docker deployment.
+- Uses same-origin `/api/v1` requests (nginx proxy in Docker; Vite proxy in local dev).
 
-`StartupValidator` runs as an `ApplicationListener<ApplicationStartedEvent>` and aborts the JVM with exit code 1 if `VULNERABLE` mode is active and an unsafe condition is detected (e.g. `server.address=0.0.0.0` with no loopback restriction configured, or a detected public network interface).
+## Data and seeding
 
-## Session and CSRF
+- Flyway schema migrations are the schema source of truth.
+- Base Docker lab loads schema + synthetic seed (`classpath:db/migration,classpath:db/dev-seed`).
+- Seed data is synthetic and idempotent.
+- Physical synthetic document files are ensured at startup to match seeded document records.
+- Reset to baseline is performed by removing volumes: `docker compose down -v`.
 
-- `HttpSession` backed by Spring Session (in-memory for the lab; can be switched to Redis).
-- Session cookie: `HttpOnly=true`, `SameSite=Strict`, `Secure=true` in production.
-- CSRF: Spring Security `CsrfTokenRepository` with `CookieCsrfTokenRepository.withHttpOnlyFalse()` so the React client can read the token from the cookie and send it as the `X-XSRF-TOKEN` header on every mutating request.
-- Axios default headers configured globally in `src/services/axios.ts`.
+## Security model (training lab)
 
-## Entity overview
+### Always-on training weaknesses (bounded)
+The deployed lab intentionally includes four weakness categories:
+1. Path traversal in document retrieval via controlled query-parameter download route.
+2. IDOR/broken object-level authorization in customer invoice detail.
+3. Bounded SQL injection in customer invoice search.
+4. Reusable password-reset token behavior for exact synthetic lab accounts.
 
-See `docs/DATABASE_SCHEMA.md` for the full schema.
+### Controls that remain in place
+- Authentication and server-side sessions
+- HTTP-only session cookies and CSRF protection
+- RBAC where not intentionally weakened
+- Input validation and centralized error handling
+- Audit logging for key actions
+- No raw reset token exposure in API responses or ordinary logs
+- Synthetic-data-only lab operation
 
-| Entity | Table | Key relationships |
-|---|---|---|
-| `User` | `users` | Owns invoices, documents, tickets |
-| `Role` | `roles` | Many-to-many with `users` |
-| `Invoice` | `invoices` | Many-to-one `users` |
-| `Document` | `documents` | Many-to-one `users` |
-| `PasswordResetToken` | `password_reset_tokens` | Many-to-one `users` |
-| `Ticket` | `tickets` | Many-to-one `users` (customer), nullable `users` (agent) |
-| `TicketMessage` | `ticket_messages` | Many-to-one `tickets`, many-to-one `users` |
-| `AuditEvent` | `audit_events` | References `users` by ID |
+## Deployment/configuration
 
-## Error response structure
+- Standard startup: `docker compose up --build`
+- No local runtime toolchains required for standard path.
+- Environment variables configure ports, DB credentials, app base URL, mail sender, and document root.
+- No `APP_MODE` configuration exists.
 
-All API errors return:
+## Observability and operations
 
-```json
-{
-  "status": 403,
-  "error": "Forbidden",
-  "message": "Access denied",
-  "timestamp": "2026-12-12T10:00:00Z"
-}
-```
+- Container logs via Docker Compose.
+- Health endpoint used for readiness/bootstrapping checks.
+- Full reset via volume removal.
 
-## Frontend structure
+## Known implementation notes (current workspace)
 
-```
-src/
-  services/           ← all Axios API calls, one file per domain
-  hooks/              ← custom TanStack Query hooks
-  components/
-    layout/
-    forms/
-    tables/
-    feedback/         ← loading spinners, empty states, error alerts
-  pages/
-    auth/
-    customer/
-    agent/
-    admin/
-  router/             ← React Router configuration
-  types/              ← TypeScript types matching backend DTOs
-  utils/
-```
+- The repository may contain uncommitted work for frontend role workspaces and related backend/document changes.
+- Some tests and scenario-hardening work may be pending; documentation should not claim verification that was not executed.

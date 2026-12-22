@@ -1,38 +1,50 @@
-# Synthetic development database seed
+﻿# Database Seed Data
 
-The seed is separate from normal Flyway migrations. The standard configuration loads only `classpath:db/migration`, creating the schema and roles without sample users or records. The development Compose override adds `classpath:db/dev-seed`, containing the repeatable `R__synthetic_development_data.sql` migration.
+The Nexa Services lab ships with automatic synthetic seed data for a realistic training environment.
 
-Start the development stack with:
+## Default behavior (Docker lab)
 
-```powershell
-Copy-Item .env.example .env
-# Set a local-only POSTGRES_PASSWORD in .env before starting the stack.
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
+When starting with the standard Docker Compose flow, the backend loads Flyway migrations from:
 
-Flyway applies the seed when the backend starts. As a repeatable migration, it runs again when its SQL changes. Stable UUIDs and `ON CONFLICT DO NOTHING` make reruns idempotent and preserve local edits, including rotated passwords. To opt in when running the backend outside Compose, set:
+- `classpath:db/migration` (schema)
+- `classpath:db/dev-seed` (synthetic seed)
 
-```text
-SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/dev-seed
-```
+This means a fresh deployment automatically creates schema + synthetic lab data. No manual SQL import is required.
+
+## What the seed creates
+
+The repeatable seed (`backend/src/main/resources/db/dev-seed/R__synthetic_development_data.sql`) creates synthetic:
+
+- Users/roles: 3 customers, 2 support agents, 1 admin
+- Invoices distributed across customers
+- Document metadata records
+- Support tickets and ticket messages
+
+The application also ensures physical synthetic document files exist on startup for seeded document records (under `APP_DOCUMENT_ROOT`), so document-download scenarios work on a fresh lab.
 
 ## Synthetic accounts
 
-| Role | Email |
-|---|---|
-| CUSTOMER | `amina.yusuf@customers.example.test` |
-| CUSTOMER | `chidi.okafor@customers.example.test` |
-| CUSTOMER | `zainab.bello@customers.example.test` |
-| SUPPORT_AGENT | `tomi.adebayo@agents.example.test` |
-| SUPPORT_AGENT | `bisi.okon@agents.example.test` |
-| ADMIN | `nexa.admin@example.test` |
+See [DEMO_ACCOUNTS.md](DEMO_ACCOUNTS.md) for the lab credentials.
 
-All six accounts share this temporary, synthetic development password:
+All seeded accounts are synthetic and for isolated local training only.
 
-```text
-NexaDev-ChangeMe-Immediately!
+## Idempotency and local changes
+
+- The seed uses stable IDs and idempotent insert/update patterns (`ON CONFLICT ...`) where appropriate.
+- Reapplying the seed should not duplicate records.
+- If local data is modified during an exercise, use the reset procedure below to return to a known-good baseline.
+
+## Reset procedure
+
+To fully reset database and stored synthetic documents:
+
+```bash
+docker compose down -v
+docker compose up --build
 ```
 
-**Instructor action required:** rotate every seeded account password before allowing access beyond an isolated local development machine or distributing the accounts to learners. The seed stores the BCrypt hash, not the plaintext. When auth endpoints are available, rotate through the supported password management flow. Until then, update `users.password_hash` with a BCrypt hash generated out of band. Never store production passwords in source code or migrations.
+This removes Docker volumes (including Postgres data and document storage), then recreates the lab from migrations + seed.
 
-Each customer has three invoices, two documents, and two assigned support tickets. Every ticket has a customer message and an agent response. All names, email addresses, invoice details, documents, and messages are synthetic.
+## Local development note (optional)
+
+For contributor/local runs outside the standard lab flow, the seed is loaded only when `db/dev-seed` is included in Flyway locations (for example via `SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/dev-seed`).

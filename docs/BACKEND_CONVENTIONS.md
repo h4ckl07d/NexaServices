@@ -1,22 +1,29 @@
-# Backend API and package conventions
+﻿# Backend Conventions
 
-Backend code follows the approved domain package layout under `com.nexaservices`: domain packages own their controller, service, repository, and `dto` types; cross-cutting concerns live in `common`, `config`, `security`, `exception`, and `audit`.
+## Packaging
+- Feature-oriented packages under `com.nexaservices` (`auth`, `user`, `invoice`, `document`, `support`, `admin`, `audit`, `config`, `security`, `common`, `exception`).
+- Keep controllers thin: HTTP mapping/validation/auth context only.
+- Put business rules and authorization checks in services.
 
-## Request and response types
+## API and DTOs
+- Base path: `/api/v1`.
+- Return DTOs/response records, never JPA entities.
+- Use consistent error responses via centralized exception handling.
+- Validate request payloads at the boundary (`@Valid`, Jakarta constraints).
 
-- Keep request and response DTOs in the owning domain's `dto` package. Use Java records for simple immutable transport data.
-- Put Jakarta Bean Validation constraints on request DTO fields or record components (`@NotBlank`, `@Email`, `@Size`, and numeric bounds as appropriate), and annotate controller request parameters with `@Valid`.
-- Return DTOs from controllers and services. Do not serialize JPA entities or repository results directly.
-- Use `PageResponse<T>` for page content and metadata. Reject invalid page numbers and sizes before querying repositories.
+## Security and safety (lab model)
+- This is a deliberately vulnerable training lab, but vulnerabilities must remain bounded to the documented scenarios.
+- Do not add raw password-reset tokens to API responses or ordinary logs.
+- Keep auth/session/CSRF/RBAC/input validation/audit controls intact except where an intentional training weakness is explicitly implemented.
+- Never trust client-supplied identity/role/ownership fields for authorization.
 
-## Errors and health
+## Persistence
+- Flyway migrations own schema changes.
+- No Hibernate auto-DDL in runtime profiles.
+- Use UUID identifiers for externally addressable records.
+- Use `BigDecimal` for money (`NUMERIC(12,2)`).
 
-- `GlobalExceptionHandler` converts validation and application exceptions to `ErrorResponse` with `status`, `error`, `message`, and an ISO-8601 timestamp.
-- Error messages sent to clients must not contain stack traces, SQL, credentials, or other internal details. Log unexpected exceptions on the server.
-- `/api/v1/health` is public and reports service and database availability without exposing connection details.
-
-## Configuration and cross-cutting services
-
-- Bind environment-controlled settings through `AppProperties` and `application.yml`; do not read environment variables ad hoc in controllers.
-- Use constructor injection for Spring-managed dependencies.
-- Record security-relevant events through `AuditService`. Keep audit persistence models inside the audit package; do not expose them through controllers.
+## Testing
+- Prefer focused tests first, then broader suites.
+- Backend tests use the test profile (H2 + test schema) unless a test explicitly requires another setup.
+- Do not claim scenario behavior is fixed/validated without running the relevant tests.

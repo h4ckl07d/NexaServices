@@ -1,403 +1,129 @@
 # Nexa Services
 
-**Nexa Services** is a fictional business-management platform used as an isolated cybersecurity training target. It provides customer registration, authentication, profile management, invoice management, document upload/download, support tickets, and administrative workflows.
+**Nexa Services** is a fictional small-business management platform built as a deliberately vulnerable, self-contained Docker Compose cybersecurity training lab. It provides a realistic SaaS-style target for authorized web-application penetration testing practice, including customer registration, authentication, profile management, invoices, documents, support tickets, and administrative workflows.
 
-The application has two instructor-controlled modes:
-- **SECURE**: Uses corrected, production-grade implementations
-- **VULNERABLE**: Enables four explicitly scoped training weaknesses for authorized penetration testing
+> **Educational use only. This application is deliberately vulnerable. Never expose it to the public internet or connect it to real systems or data.**
 
-⚠️ **This application is deliberately vulnerable in training scenarios. Never expose it to the public internet.**
+## Quick start
 
----
-
-## Architecture
-
-- **Backend**: Java 25, Spring Boot 4.2.0, PostgreSQL, Flyway migrations
-- **Frontend**: React 19, TypeScript, Vite, TanStack Query, React Hook Form, Zod, Tailwind CSS
-- **Deployment**: Docker Compose with isolated network
-- **Authentication**: Server-side HTTP sessions with CSRF protection
-- **Rate Limiting**: Bucket4j in-memory buckets
-- **Email**: Mailpit (SMTP simulator with web UI)
-
----
-
-## Prerequisites
-
-### Required Tools
-
-1. **Java Development Kit (JDK) 25**
-   - Download from: https://www.oracle.com/java/technologies/downloads/
-   - Verify: `java --version` (should show 25.x.x)
-
-2. **Apache Maven 3.9+**
-   - Download from: https://maven.apache.org/download.cgi
-   - Or install via Chocolatey: `choco install maven`
-   - Verify: `mvn --version`
-
-3. **Node.js 22.x LTS**
-   - Download from: https://nodejs.org/
-   - Includes npm (10.x+)
-   - Verify: `node --version` and `npm --version`
-
-4. **Docker Desktop** (for lab deployment)
-   - Download from: https://www.docker.com/products/docker-desktop
-   - Verify: `docker --version` and `docker-compose --version`
-
-5. **Git**
-   - Download from: https://git-scm.com/downloads
-   - Verify: `git --version`
-
----
-
-## Local Development Setup
-
-### 1. Clone the Repository
+The primary path requires only Git and Docker Desktop (with Docker Compose). No local Java, Maven, Node.js, or PostgreSQL installation is required.
 
 ```bash
 git clone <repository-url>
-cd NexaServices
+cd nexa-services
+docker compose up --build
 ```
 
-### 2. Backend Setup
+## Architecture
 
-```bash
-cd backend
+The stack runs as a self-contained Docker Compose lab:
 
-# Install dependencies and compile
-mvn clean install
+- **frontend (Nginx)** serves the built React application and proxies `/api/v1/*` to the backend. It is the only student-facing service.
+- **backend** runs the Spring Boot API on the internal Docker network.
+- **postgres** stores application data on an internal Docker network with a persistent named volume.
+- **mailpit** captures outbound lab email on the internal SMTP port; its web UI is bound to localhost for lab use.
 
-# Run tests
-mvn test
+All services communicate on a private Docker bridge network. Published ports bind to localhost only. PostgreSQL and Mailpit SMTP are internal-only.
 
-# Run the application (requires PostgreSQL running)
-mvn spring-boot:run
-```
+## URLs and Mailpit
 
-**Backend runs on**: `http://localhost:8080`
+- **Application:** http://localhost:8080 (configurable via `NGINX_HOST_PORT`)
+- **Mailpit UI:** http://localhost:8025 (configurable via `MAILPIT_UI_PORT`)
+- **Backend health:** http://localhost:8080/api/v1/health
 
-**Health check**: `http://localhost:8080/api/v1/health`
+Mailpit is the lab email inbox. Password-reset messages for synthetic accounts are delivered there; no real email is sent.
 
-### 3. Frontend Setup
+## Demo accounts
 
-```bash
-cd frontend
+A fresh deployment seeds synthetic customers, support agents, an administrator, invoices, documents, and tickets/messages automatically. See [docs/DEMO_ACCOUNTS.md](docs/DEMO_ACCOUNTS.md) for the local-lab-only credentials.
 
-# Install dependencies
-npm install
+## Modules
 
-# Run development server
-npm run dev
+- **Auth/profile:** registration, login/logout, sessions, password reset, and profile management
+- **Invoices:** customer and admin invoice views and search
+- **Documents:** metadata, upload, download, and deletion
+- **Support tickets:** customer, support-agent, and admin ticket workflows
+- **Admin:** dashboard, user management, ticket oversight, and audit log access
 
-# Run linter
-npm run lint
+## Intentional training weaknesses
 
-# Run type check
-npm run type-check
+The lab always runs vulnerable training implementations; there is no mode switch or instructor activation step. It includes exactly four intentional weakness categories for authorized practice:
 
-# Run tests
-npm test
+1. **Path traversal** in document retrieval via a controlled query-parameter download route
+2. **Broken access control / IDOR** in customer invoice detail access
+3. **Bounded SQL injection** in customer invoice search
+4. **Reusable password-reset tokens** for exact synthetic lab accounts, retrievable via Mailpit
 
-# Build for production
-npm run build
-```
+Detailed scenario descriptions and evidence guidance are instructor-only: [docs/VULNERABILITY_SCENARIOS.md](docs/VULNERABILITY_SCENARIOS.md).
 
-**Frontend dev server runs on**: `http://localhost:5173`
+## Safety boundaries
 
-The Vite dev server proxies `/api/v1/*` requests to the backend at `http://localhost:8080`.
-
-### 4. Database Setup (Local Development)
-
-Install and start PostgreSQL 16:
-
-```bash
-# Windows (via Chocolatey)
-choco install postgresql16
-
-# macOS (via Homebrew)
-brew install postgresql@16
-
-# Start PostgreSQL service
-# Windows: Check Services app or pg_ctl
-# macOS: brew services start postgresql@16
-```
-
-Create the database:
-
-```sql
-CREATE DATABASE nexadb;
-CREATE USER nexauser WITH PASSWORD 'changeme';
-GRANT ALL PRIVILEGES ON DATABASE nexadb TO nexauser;
-```
-
-Flyway migrations run automatically on application startup.
-
----
-
-## Lab Deployment (Docker Compose)
-
-### 1. Configure Environment
-
-Copy the example environment file and customize:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env`:
-
-```env
-# SECURE (default) or VULNERABLE (instructor-authorized lab only)
-APP_MODE=SECURE
-
-# Database credentials (change in production)
-POSTGRES_DB=nexadb
-POSTGRES_USER=nexauser
-POSTGRES_PASSWORD=change-me-in-lab
-
-# Application base URL
-APP_BASE_URL=http://localhost:8080
-
-# Host ports
-NGINX_HOST_PORT=8080           # Student-facing
-MAILPIT_UI_PORT=8025           # Instructor-only
-```
-
-### 2. Build and Start Services
-
-```bash
-# Build all services
-docker-compose build
-
-# Start the full stack
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop services
-docker-compose down
-```
-
-### 3. Access the Application
-
-- **Student-facing UI**: http://localhost:8080
-- **Mailpit web UI** (instructor only): http://localhost:8025
-- **Backend health**: http://localhost:8080/api/v1/health
-
-### 4. Seed Data
-
-The database is seeded automatically with:
-- 5 customers
-- 2 support agents
-- 1 administrator
-- Sample invoices, documents, and tickets
-
-All seed credentials are documented in `docs/CREDENTIALS.md` (Git-ignored).
-
-Default admin credentials:
-- **Email**: `admin@lab.nexaservices.internal`
-- **Password**: See `docs/CREDENTIALS.md` after first deployment
-
----
-
-## Development Workflow
-
-### Running Tests
-
-```bash
-# Backend unit and integration tests
-cd backend
-mvn test
-
-# Frontend unit tests
-cd frontend
-npm test
-
-# Frontend tests in watch mode
-npm run test:watch
-```
-
-### Code Quality
-
-```bash
-# Frontend linting
-cd frontend
-npm run lint
-
-# Frontend type checking
-npm run type-check
-
-# Backend compilation (includes validation)
-cd backend
-mvn compile
-```
-
-### Database Migrations
-
-Flyway migrations are located in `backend/src/main/resources/db/migration/`.
-
-To create a new migration:
-
-1. Create a new file: `V<number>__<description>.sql`
-   - Example: `V8__add_notification_preferences.sql`
-2. Write SQL DDL statements
-3. Restart the application (migrations run on startup)
-
----
-
-## Security Boundaries
-
-### Isolation Rules
-
-- **Network**: Only nginx exposes a host port. Backend and PostgreSQL are internal-only.
-- **Data**: Use synthetic data exclusively. Never use real customer information.
-- **Mode Control**: `APP_MODE` is set via environment variable at startup, not via public API.
-- **Secrets**: Never commit `.env` or `docs/CREDENTIALS.md` to version control.
-
-### Vulnerable Mode Safety
-
-When `APP_MODE=VULNERABLE`:
-- The application enables **only** the four documented training scenarios
-- Each vulnerability is isolated in a dedicated service implementation
-- The application still binds to `0.0.0.0` but only nginx is exposed to students
-- Lab documents are synthetic and isolated within the Docker volume
-- PostgreSQL credentials are lab-specific and inaccessible from the student network
-
-**Instructor checklist before enabling VULNERABLE mode:**
-1. Confirm isolated lab environment (no production network access)
-2. Verify `.env` contains lab credentials only
-3. Confirm student access is limited to nginx port (8080)
-4. Document reset tokens and exploit payloads for student guidance
-
----
-
-## Project Structure
-
-```
-NexaServices/
-├── backend/                # Spring Boot application
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/com/nexaservices/
-│   │   │   │   ├── auth/           # Authentication endpoints
-│   │   │   │   ├── user/           # User profile management
-│   │   │   │   ├── invoice/        # Invoice management
-│   │   │   │   ├── document/       # Document upload/download
-│   │   │   │   ├── support/        # Support tickets
-│   │   │   │   ├── admin/          # Admin endpoints
-│   │   │   │   ├── audit/          # Audit logging
-│   │   │   │   ├── config/         # App configuration
-│   │   │   │   ├── security/       # Spring Security config
-│   │   │   │   ├── common/         # Shared utilities
-│   │   │   │   └── exception/      # Global exception handling
-│   │   │   └── resources/
-│   │   │       ├── application.yml
-│   │   │       ├── application-test.yml
-│   │   │       └── db/migration/   # Flyway SQL migrations
-│   │   └── test/                   # Backend tests
-│   ├── Dockerfile
-│   └── pom.xml
-│
-├── frontend/               # React application
-│   ├── src/
-│   │   ├── components/     # Reusable components
-│   │   ├── pages/          # Page components
-│   │   ├── services/       # API client modules
-│   │   ├── hooks/          # Custom React hooks
-│   │   ├── types/          # TypeScript type definitions
-│   │   ├── test/           # Test utilities
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   └── index.css
-│   ├── Dockerfile
-│   ├── package.json
-│   ├── vite.config.ts
-│   ├── vitest.config.ts
-│   └── tailwind.config.js
-│
-├── infra/
-│   └── nginx/
-│       └── nginx.conf      # Reverse proxy config
-│
-├── docs/
-│   ├── API.md              # API documentation
-│   ├── CREDENTIALS.md      # Seed credentials (Git-ignored)
-│   ├── INSTRUCTOR_GUIDE.md # Lab setup guide
-│   └── VULNERABILITY_SCENARIOS.md  # Training scenarios
-│
-├── docker-compose.yml      # Production-like lab deployment
-├── docker-compose.dev.yml  # Dev override (exposes backend/db)
-├── .env.example            # Environment template
-├── .gitignore
-└── README.md               # This file
-```
-
----
+- Raw password-reset tokens are never returned in API responses or written to ordinary application logs; the Mailpit email link is the lab delivery channel for synthetic reset tokens.
+- Authentication, server-side sessions, HTTP-only cookies, CSRF protection, role-based access control where not intentionally weakened, input validation, centralized exception handling, and audit logging remain in place.
+- Password-reset endpoints are rate-limited by an in-memory Bucket4j interceptor with configurable `app.rate-limit.*` properties; see `backend/src/test/java/com/nexaservices/ratelimit/PasswordResetRateLimitIntegrationTest.java`.
+- The lab is intended for isolated local use. Use only synthetic data and credentials.
 
 ## Troubleshooting
 
-### Backend won't start
+### Port already in use
 
-**Problem**: `Caused by: org.postgresql.util.PSQLException: Connection refused`
+If `8080` or `8025` is already used on your machine, set a different host port before starting:
 
-**Solution**: Ensure PostgreSQL is running and credentials in `.env` or `application.yml` are correct.
-
----
-
-### Frontend can't reach backend
-
-**Problem**: `AxiosError: Network Error` in browser console
-
-**Solution**: 
-- Verify backend is running on `http://localhost:8080`
-- Check Vite proxy configuration in `frontend/vite.config.ts`
-- Ensure `/api/v1` path is correct
-
----
-
-### Docker Compose fails to start
-
-**Problem**: `Error: port 8080 is already in use`
-
-**Solution**:
 ```bash
-# Stop conflicting services
-docker-compose down
-
-# Or change NGINX_HOST_PORT in .env
-NGINX_HOST_PORT=8081
+NGINX_HOST_PORT=8081 MAILPIT_UI_PORT=8026 APP_BASE_URL=http://localhost:8081 docker compose up --build
 ```
 
----
+On PowerShell:
 
-### Flyway migration errors
-
-**Problem**: `FlywayException: Validate failed: Migrations have failed validation`
-
-**Solution**:
-```bash
-# Reset database (⚠️ deletes all data)
-docker-compose down -v
-docker-compose up -d postgres
-
-# Or connect to PostgreSQL and run:
-DROP SCHEMA public CASCADE;
-CREATE SCHEMA public;
-GRANT ALL ON SCHEMA public TO nexauser;
+```powershell
+$env:NGINX_HOST_PORT='8081'; $env:MAILPIT_UI_PORT='8026'; $env:APP_BASE_URL='http://localhost:8081'; docker compose up --build
 ```
 
----
+`APP_BASE_URL` and `APP_CORS_ALLOWED_ORIGINS` are derived from `NGINX_HOST_PORT` automatically. Override `APP_CORS_ALLOWED_ORIGINS` only if you access the app through an additional hostname.
 
-## Additional Resources
+### Backend or database startup issues
 
-- **Spring Boot 4.2 Documentation**: https://docs.spring.io/spring-boot/docs/4.2.0/reference/html/
-- **React 19 Documentation**: https://react.dev/
-- **TanStack Query**: https://tanstack.com/query/latest
-- **Vite**: https://vite.dev/
-- **Tailwind CSS**: https://tailwindcss.com/
-- **Flyway**: https://flywaydb.org/documentation/
+Check service logs:
 
----
+```bash
+docker compose logs -f backend postgres frontend mailpit
+```
+
+If the database was partially initialized with incompatible data, use the clean reset command below.
+
+### Mailpit UI loads but no email appears
+
+Trigger a password-reset request for a synthetic lab account and refresh the Mailpit inbox. Mailpit only captures email sent by this local lab stack.
+
+## Shutdown and cleanup
+
+Stop containers:
+
+```bash
+docker compose down
+```
+
+Stop containers and remove lab volumes/data:
+
+```bash
+docker compose down -v
+```
+
+Use `docker compose down -v` to return to a clean seeded state; the next `docker compose up --build` re-applies migrations and the synthetic seed.
+
+## Optional local development (contributors)
+
+The Docker quick start is the supported way to run the lab. Local source development is optional for contributors working on the codebase.
+
+For local development you will need the relevant toolchains (for example JDK/Maven for backend work and Node.js/npm for frontend work) and you should follow the package-specific commands in [AGENTS.md](AGENTS.md). The Vite dev server proxies `/api/v1` to `http://localhost:8080` to keep browser cookies same-origin.
+
+Useful references:
+
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - Docker architecture, ports, environment variables, and operational notes
+- [docs/INSTRUCTOR_GUIDE.md](docs/INSTRUCTOR_GUIDE.md) - instructor-only lab operation guidance
+- [docs/API.md](docs/API.md) - neutral API contract
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) - schema overview
+- [docs/DATABASE_SEED.md](docs/DATABASE_SEED.md) - synthetic seed data and reset behavior
 
 ## License
 
