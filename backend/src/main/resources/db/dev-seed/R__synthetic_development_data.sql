@@ -1,6 +1,7 @@
--- Development-only repeatable seed. Loaded only when db/dev-seed is explicitly added
--- to spring.flyway.locations. IDs and unique references are stable; reruns never reset
--- a password or otherwise overwrite a record after its first insert.
+-- Synthetic lab seed. The base Docker Compose stack includes db/dev-seed in
+-- spring.flyway.locations so every fresh deployment starts with demo data.
+-- IDs and unique references are stable; reruns never reset a password or otherwise
+-- overwrite a record after its first insert.
 WITH seed_users(id, email, password_hash, first_name, last_name) AS (
     VALUES
         ('10000000-0000-4000-8000-000000000001'::uuid, 'amina.yusuf@customers.example.test', '$2a$10$2qROVsVJTZyh8O3xet7Sb.GzWpasC.qhtaXKwrGUKTu1iB0DyrZpu', 'Amina', 'Yusuf'),
@@ -49,17 +50,21 @@ ON CONFLICT (id) DO NOTHING;
 
 WITH seed_documents(id, owner_email, display_name, storage_path, mime_type, file_size) AS (
     VALUES
-        ('50000000-0000-4000-8000-000000000001'::uuid, 'amina.yusuf@customers.example.test', 'Security assessment summary', 'seed/amina/security-assessment-summary.pdf', 'application/pdf', 184320::bigint),
-        ('50000000-0000-4000-8000-000000000002'::uuid, 'amina.yusuf@customers.example.test', 'Training completion record', 'seed/amina/training-completion.pdf', 'application/pdf', 97280::bigint),
-        ('50000000-0000-4000-8000-000000000003'::uuid, 'chidi.okafor@customers.example.test', 'Cloud review report', 'seed/chidi/cloud-review.pdf', 'application/pdf', 245760::bigint),
-        ('50000000-0000-4000-8000-000000000004'::uuid, 'chidi.okafor@customers.example.test', 'Monitoring agreement', 'seed/chidi/monitoring-agreement.pdf', 'application/pdf', 81920::bigint),
-        ('50000000-0000-4000-8000-000000000005'::uuid, 'zainab.bello@customers.example.test', 'Application assessment report', 'seed/zainab/application-assessment.pdf', 'application/pdf', 307200::bigint),
-        ('50000000-0000-4000-8000-000000000006'::uuid, 'zainab.bello@customers.example.test', 'Security policy draft', 'seed/zainab/security-policy-draft.pdf', 'application/pdf', 112640::bigint)
+        ('50000000-0000-4000-8000-000000000001'::uuid, 'amina.yusuf@customers.example.test', 'Security assessment summary', 'seed-50000000-0000-4000-8000-000000000001.pdf', 'application/pdf', 184320::bigint),
+        ('50000000-0000-4000-8000-000000000002'::uuid, 'amina.yusuf@customers.example.test', 'Training completion record', 'seed-50000000-0000-4000-8000-000000000002.pdf', 'application/pdf', 97280::bigint),
+        ('50000000-0000-4000-8000-000000000003'::uuid, 'chidi.okafor@customers.example.test', 'Cloud review report', 'seed-50000000-0000-4000-8000-000000000003.pdf', 'application/pdf', 245760::bigint),
+        ('50000000-0000-4000-8000-000000000004'::uuid, 'chidi.okafor@customers.example.test', 'Monitoring agreement', 'seed-50000000-0000-4000-8000-000000000004.pdf', 'application/pdf', 81920::bigint),
+        ('50000000-0000-4000-8000-000000000005'::uuid, 'zainab.bello@customers.example.test', 'Application assessment report', 'seed-50000000-0000-4000-8000-000000000005.pdf', 'application/pdf', 307200::bigint),
+        ('50000000-0000-4000-8000-000000000006'::uuid, 'zainab.bello@customers.example.test', 'Security policy draft', 'seed-50000000-0000-4000-8000-000000000006.pdf', 'application/pdf', 112640::bigint)
 )
 INSERT INTO documents (id, owner_id, display_name, storage_path, mime_type, file_size)
 SELECT s.id, u.id, s.display_name, s.storage_path, s.mime_type, s.file_size
 FROM seed_documents s JOIN users u ON u.email = s.owner_email
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET
+    display_name = EXCLUDED.display_name,
+    storage_path = EXCLUDED.storage_path,
+    mime_type = EXCLUDED.mime_type,
+    file_size = EXCLUDED.file_size;
 
 WITH seed_tickets(id, customer_email, agent_email, subject, status) AS (
     VALUES
