@@ -155,6 +155,12 @@ class SecureDocumentServiceTest {
     }
 
     @Test
+    void downloadByReferenceRejectsTraversalPayloadBeforeOpeningAnyFile() {
+        assertThatThrownBy(() -> service.downloadByReference("../outside.pdf", owner.getId(), "127.0.0.1"))
+                .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
     void deletionRemovesStoredFileAndMetadata() throws Exception {
         Document document = documentWithFile(owner, "delete-me.pdf", PDF);
         when(documentRepository.findById(document.getId())).thenReturn(Optional.of(document));

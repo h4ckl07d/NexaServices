@@ -18,9 +18,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -94,6 +98,15 @@ class DocumentControllerIntegrationTest {
         mockMvc.perform(get("/api/v1/documents/{id}/download", otherDocument.getId())
                         .with(user(AppUserPrincipal.from(customer))))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void downloadByQueryDoesNotDiscloseUnconfiguredFiles() throws Exception {
+        mockMvc.perform(get("/api/v1/documents/download")
+                        .param("reference", "../../../etc/passwd")
+                        .with(user(AppUserPrincipal.from(customer))))
+                .andExpect(status().is4xxClientError())
+                .andExpect(content().string(not(containsString("root:"))));
     }
 
     @Test
