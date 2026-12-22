@@ -43,7 +43,8 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
-  # Do not bind to all interfaces in VULNERABLE mode without explicit instructor config
+  # Docker Compose binds only the frontend Nginx service to localhost; the backend
+  # listens on the internal Docker network.
   address: ${SERVER_ADDRESS:127.0.0.1}
   servlet:
     multipart:
@@ -95,7 +96,8 @@ app:
       capacity: ${APP_RATE_LIMIT_RESET_CONFIRM_CAPACITY:10}
       refill-minutes: ${APP_RATE_LIMIT_RESET_CONFIRM_REFILL_MINUTES:60}
 
-  # Abort startup if VULNERABLE mode is detected with an unsafe server address.
-  # Set to false only in explicitly controlled lab environments.
-  mode:
-    unsafe-abort: ${APP_MODE_UNSAFE_ABORT:true}
+  lab:
+    # Instructor-only synthetic fixture used by the bounded path-resolution scenario.
+    document-fixture-path: ${APP_LAB_DOCUMENT_FIXTURE:/tmp/nexa-lab-fixtures/traversal-target.txt}
+    # Exact synthetic accounts eligible for the reset-reuse scenario.
+    reset-account-emails: ${APP_LAB_RESET_ACCOUNTS:amina.yusuf@customers.example.test,chidi.okafor@customers.example.test,zainab.bello@customers.example.test,tomi.adebayo@agents.example.test,bisi.okon@agents.example.test,nexa.admin@example.test}

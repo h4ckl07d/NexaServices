@@ -5,7 +5,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Typed configuration properties for Nexa Services application settings.
@@ -23,7 +27,7 @@ public class AppProperties {
     private PasswordReset passwordReset = new PasswordReset();
     private RateLimit rateLimit = new RateLimit();
     private Cors cors = new Cors();
-    private ModeConfig mode = new ModeConfig();
+    private Lab lab = new Lab();
 
     // ── Getters / setters ────────────────────────────────────────────────
 
@@ -42,8 +46,8 @@ public class AppProperties {
     public Cors getCors() { return cors; }
     public void setCors(Cors cors) { this.cors = cors; }
 
-    public ModeConfig getMode() { return mode; }
-    public void setMode(ModeConfig mode) { this.mode = mode; }
+    public Lab getLab() { return lab; }
+    public void setLab(Lab lab) { this.lab = lab; }
 
     // ── Nested config classes ────────────────────────────────────────────
 
@@ -101,11 +105,25 @@ public class AppProperties {
         }
     }
 
-    public static class ModeConfig {
-        private boolean unsafeAbort = true;
+    /** Lab-only fixture and account scopes for the bounded training scenarios. */
+    public static class Lab {
+        @NotBlank
+        private String documentFixturePath = "/tmp/nexa-lab-fixtures/traversal-target.txt";
 
-        public boolean isUnsafeAbort() { return unsafeAbort; }
-        public void setUnsafeAbort(boolean unsafeAbort) { this.unsafeAbort = unsafeAbort; }
+        @NotEmpty
+        private List<String> resetAccountEmails = new ArrayList<>(List.of(
+                "amina.yusuf@customers.example.test",
+                "chidi.okafor@customers.example.test",
+                "zainab.bello@customers.example.test",
+                "tomi.adebayo@agents.example.test",
+                "bisi.okon@agents.example.test",
+                "nexa.admin@example.test"));
+
+        public String getDocumentFixturePath() { return documentFixturePath; }
+        public void setDocumentFixturePath(String documentFixturePath) { this.documentFixturePath = documentFixturePath; }
+
+        public List<String> getResetAccountEmails() { return resetAccountEmails; }
+        public void setResetAccountEmails(List<String> resetAccountEmails) { this.resetAccountEmails = resetAccountEmails; }
     }
 
     public static class Cors {

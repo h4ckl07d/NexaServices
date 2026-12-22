@@ -50,5 +50,6 @@ app:
     reset-confirm:
       capacity: 100
       refill-minutes: 1
-  mode:
-    unsafe-abort: false
+  lab:
+    document-fixture-path: ${java.io.tmpdir}/nexa-lab-fixtures/traversal-target.txt
+    reset-account-emails: lab-reset@example.test,lab-reset-two@example.test

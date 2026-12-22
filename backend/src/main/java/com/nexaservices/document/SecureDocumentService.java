@@ -21,7 +21,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-@Service
+/**
+ * Shared document implementation retained as a non-bean base class. The lab's
+ * only active {@link DocumentService} bean is {@link VulnerableDocumentService}.
+ */
 public class SecureDocumentService implements DocumentService {
     public static final long MAX_FILE_SIZE = 5L * 1024 * 1024;
 
@@ -74,6 +77,20 @@ public class SecureDocumentService implements DocumentService {
 
     @Override
     @Transactional
+    public DocumentDownload downloadByReference(String reference, UUID callerId, String requestIp) {
+        UUID documentId;
+        try {
+            documentId = UUID.fromString(reference);
+        } catch (RuntimeException ex) {
+            throw ResourceNotFoundException.of("Document", reference);
+        }
+        DocumentResponse metadata = getMetadata(documentId, callerId, false);
+        Resource resource = download(documentId, callerId, requestIp);
+        return new DocumentDownload(metadata, resource);
+    }
+
+    @Override
+    @Transactional
     public DocumentResponse upload(MultipartFile file, UUID ownerId, String requestedDisplayName) {
         ValidatedUpload upload = validate(file);
         User owner = userRepository.findById(ownerId)
@@ -94,6 +111,15 @@ public class SecureDocumentService implements DocumentService {
     @Transactional
     public void delete(UUID documentId) {
         Document document = findDocument(documentId);
+        storageService.delete(document.getStoragePath());
+        documentRepository.delete(document);
+    }
+
+    @Override
+    @Transactional
+    public void deleteOwned(UUID documentId, UUID ownerId) {
+        Document document = findDocument(documentId);
+        enforceOwner(document, ownerId, false);
         storageService.delete(document.getStoragePath());
         documentRepository.delete(document);
     }

@@ -1,6 +1,5 @@
 package com.nexaservices;
 
-import com.nexaservices.config.AppMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
@@ -32,8 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Verifies the application context loads successfully in SECURE mode
- * and that the AppMode bean resolves correctly.
+ * Verifies that the lab application context loads successfully.
  *
  * <p>Uses the 'test' profile which disables Flyway's database connection
  * requirement and sets safe defaults.
@@ -45,19 +43,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class NexaServicesApplicationTests {
 
     @Autowired
-    private AppMode appMode;
-
-    @Autowired
     private MockMvc mockMvc;
 
     @Test
     void contextLoads() {
         // The Spring context must load without errors
-    }
-
-    @Test
-    void appModeDefaultsToSecure() {
-        assertThat(appMode).isEqualTo(AppMode.SECURE);
     }
 
     @Test

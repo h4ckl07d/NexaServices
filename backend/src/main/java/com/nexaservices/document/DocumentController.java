@@ -57,19 +57,49 @@ public class DocumentController {
         return documentService.getMetadata(id, principal.getId(), false);
     }
 
-    @GetMapping("/documents/{id}/download")
+    @GetMapping("/documents/{reference}/download")
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<Resource> download(@PathVariable UUID id,
+    public ResponseEntity<Resource> download(@PathVariable String reference,
                                              @AuthenticationPrincipal AppUserPrincipal principal,
                                              HttpServletRequest request) {
-        DocumentResponse metadata = documentService.getMetadata(id, principal.getId(), false);
-        Resource resource = documentService.download(id, principal.getId(), request.getRemoteAddr());
+        return downloadResource(reference, principal, request);
+    }
+
+    @GetMapping("/documents/download")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<Resource> downloadByQuery(@RequestParam String reference,
+                                                    @AuthenticationPrincipal AppUserPrincipal principal,
+                                                    HttpServletRequest request) {
+        return downloadResource(reference, principal, request);
+    }
+
+    private ResponseEntity<Resource> downloadResource(String reference,
+                                                      AppUserPrincipal principal,
+                                                      HttpServletRequest request) {
+        DocumentService.DocumentDownload result = documentService.downloadByReference(
+                reference, principal.getId(), request.getRemoteAddr());
+        DocumentResponse metadata = result.metadata();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(metadata.mimeType()))
                 .contentLength(metadata.fileSize())
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(metadata.displayName(), StandardCharsets.UTF_8).build().toString())
-                .body(resource);
+                .body(result.resource());
+    }
+
+    @PostMapping(value = "/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<DocumentResponse> uploadOwn(@AuthenticationPrincipal AppUserPrincipal principal,
+            @RequestParam("file") MultipartFile file, @RequestParam(required = false) String displayName) {
+        return ResponseEntity.status(201).body(documentService.upload(file, principal.getId(), displayName));
+    }
+
+    @DeleteMapping("/documents/{id}")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<Void> deleteOwn(@PathVariable UUID id,
+            @AuthenticationPrincipal AppUserPrincipal principal) {
+        documentService.deleteOwned(id, principal.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping(value = "/admin/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

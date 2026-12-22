@@ -17,18 +17,20 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.UUID;
 
-/** Secure reset flow. Raw tokens exist only in the outbound email and request memory. */
-@Service
+/**
+ * Shared reset-flow implementation retained as a non-bean base class. Raw tokens
+ * exist only in the outbound email and request memory.
+ */
 public class SecurePasswordResetService implements PasswordResetService {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
-    private final PasswordResetTokenRepository tokenRepository;
-    private final PasswordEncoder passwordEncoder;
+    protected final PasswordResetTokenRepository tokenRepository;
+    protected final PasswordEncoder passwordEncoder;
     private final JavaMailSender mailSender;
-    private final AppProperties appProperties;
-    private final Clock clock;
+    protected final AppProperties appProperties;
+    protected final Clock clock;
 
     public SecurePasswordResetService(UserRepository userRepository,
                                       PasswordResetTokenRepository tokenRepository,
@@ -103,7 +105,7 @@ public class SecurePasswordResetService implements PasswordResetService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    private ParsedToken parse(String rawToken) {
+    protected ParsedToken parse(String rawToken) {
         if (rawToken == null) {
             throw new InvalidPasswordResetTokenException();
         }
@@ -118,5 +120,5 @@ public class SecurePasswordResetService implements PasswordResetService {
         }
     }
 
-    private record ParsedToken(UUID id, String secret) { }
+    protected record ParsedToken(UUID id, String secret) { }
 }

@@ -4,13 +4,15 @@ import com.nexaservices.common.PageResponse;
 import com.nexaservices.exception.ResourceNotFoundException;
 import com.nexaservices.invoice.dto.InvoiceResponse;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Pageable;
 
 import java.util.UUID;
 
-@Service
+/**
+ * Shared invoice implementation retained as a non-bean base class. The lab's
+ * only active {@link InvoiceService} bean is {@link VulnerableInvoiceService}.
+ */
 public class SecureInvoiceService implements InvoiceService {
     private final InvoiceRepository invoiceRepository;
 
