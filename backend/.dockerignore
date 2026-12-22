@@ -1,0 +1,21 @@
+﻿# Backend Docker build context exclusions
+.git
+.gitignore
+.dockerignore
+Dockerfile
+target/
+*.iml
+.idea/
+.vscode/
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks

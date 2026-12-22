@@ -1,7 +1,7 @@
-# Nexa Services — Development override
+﻿# Nexa Services - Development override
 #
 # This file exposes backend and postgres ports on the host for local development.
-# Use: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Use: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 #
 # IMPORTANT: Do NOT use this configuration in the student-facing lab.
 # It breaks network isolation by exposing internal services.
@@ -11,14 +11,9 @@ services:
   backend:
     ports:
       - "8080:8080"  # Expose backend directly for API testing
-    environment:
-      # Include synthetic sample data only in the development override.
-      SPRING_FLYWAY_LOCATIONS: "classpath:db/migration,classpath:db/dev-seed"
 
   postgres:
     ports:
       - "5433:5432"  # Expose PostgreSQL on 5433 to avoid conflict with host PostgreSQL
 
-  mailpit:
-    # Already exposed in base docker-compose.yml; no changes needed
-    # UI remains on port 8025
+  # mailpit: base compose already binds Mailpit UI to 127.0.0.1 and keeps SMTP internal-only.

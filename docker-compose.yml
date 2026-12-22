@@ -1,27 +1,34 @@
-# Nexa Services — Lab deployment Docker Compose
+# Nexa Services - self-contained lab deployment
 #
-# IMPORTANT: This file is for the isolated lab environment.
-# - Only nginx exposes a host port.
-# - postgres and backend are on the internal network only.
-# - mailpit SMTP port is internal only; web UI is host-bound for instructor access.
-# - Set APP_MODE=VULNERABLE only with explicit instructor authorisation.
+# This file is for the isolated, always-vulnerable lab environment.
+# - Only the frontend (Nginx) and Mailpit UI publish host ports, bound to 127.0.0.1.
+# - Backend and PostgreSQL publish no host ports (Docker network only).
+# - Mailpit SMTP is internal only; the backend connects by service name.
+# - Base compose loads both schema migrations and synthetic dev seed data for a fresh deployment.
 #
+# Launch: docker compose up --build
 # Copy .env.example to .env and fill in secrets before running.
 
 services:
 
-  nginx:
-    image: nginx:1.27-alpine
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: runtime
     ports:
-      - "${NGINX_HOST_PORT:-8080}:80"
-    volumes:
-      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - frontend_build:/usr/share/nginx/html:ro
+      - "127.0.0.1:${NGINX_HOST_PORT:-8080}:80"
     networks:
       - nexa_lab_net
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   backend:
@@ -31,17 +38,19 @@ services:
     expose:
       - "8080"
     environment:
-      APP_MODE: ${APP_MODE:-SECURE}
-      SERVER_ADDRESS: 0.0.0.0        # Nginx-to-backend; external traffic never reaches this directly
-      SERVER_SESSION_COOKIE_SECURE: "false"  # Nginx handles TLS; backend is plain HTTP internally
+      SERVER_ADDRESS: 0.0.0.0        # Internal only; frontend reaches backend over Docker network
+      SERVER_SESSION_COOKIE_SECURE: "false"  # Frontend handles browser-facing HTTP in the lab
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-nexadb}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-nexauser}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
       SPRING_MAIL_HOST: mailpit
       SPRING_MAIL_PORT: "1025"
       APP_DOCUMENT_ROOT: /app/documents
-      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
-      APP_MODE_UNSAFE_ABORT: "false"  # Safe: backend binds to 0.0.0.0 but only nginx is exposed
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:${NGINX_HOST_PORT:-8080}}
+      # Browser POSTs from the proxied UI include an Origin header; allow the
+      # published app origin (and Vite dev origin) so CORS preflight succeeds.
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:${NGINX_HOST_PORT:-8080},http://127.0.0.1:${NGINX_HOST_PORT:-8080},http://localhost:5173}
+      SPRING_FLYWAY_LOCATIONS: "classpath:db/migration,classpath:db/dev-seed"
     volumes:
       - nexa_documents:/app/documents
     networks:
@@ -50,13 +59,14 @@ services:
       postgres:
         condition: service_healthy
       mailpit:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/v1/health"]
+      # Uses bash's /dev/tcp so the JRE image needs no extra packages.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /api/v1/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; head -n 1 <&3 | grep -q 200"]
       interval: 15s
       timeout: 5s
-      retries: 5
-      start_period: 30s
+      retries: 10
+      start_period: 180s
     restart: unless-stopped
 
   postgres:
@@ -76,27 +86,36 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   mailpit:
     image: axllent/mailpit:latest
     expose:
-      - "1025"   # SMTP — internal only; backend connects here
+      - "1025"   # SMTP - internal only; backend connects here
     ports:
-      - "${MAILPIT_UI_PORT:-8025}:8025"  # Web UI — instructor access only
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"  # Web UI - localhost only (instructor access)
     environment:
       MP_MAX_MESSAGES: "200"
-      MP_SMTP_AUTH_ACCEPT_ANY: "1"
     networks:
       - nexa_lab_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8025/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
 networks:
   nexa_lab_net:
     driver: bridge
-    internal: false   # Allows outbound (needed for Docker image pulls); students reach only the nginx port
+    # Do not mark this network "internal": Docker 29 / Docker Desktop silently skips
+    # host port publishing for containers on internal networks, which breaks both
+    # the app UI and Mailpit UI. Isolation is enforced by publishing only the
+    # two localhost-bound ports below (frontend and Mailpit UI); backend,
+    # PostgreSQL, and Mailpit SMTP have no host ports.
 
 volumes:
   nexa_pgdata:
   nexa_documents:
-  frontend_build:
