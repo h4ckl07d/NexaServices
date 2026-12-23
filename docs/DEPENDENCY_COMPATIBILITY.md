@@ -19,7 +19,7 @@ No local Java/Maven/Node/Postgres installation is required for that path.
 - Database: PostgreSQL 16 (Docker service)
 - Migrations: Flyway
 - Mail: Spring Mail + Mailpit (lab SMTP sink)
-- Rate limiting: Bucket4j (`bucket4j_jdk17-core`) is present in dependencies; wiring/validation should be confirmed against current code/tests before making claims
+- Rate limiting: Bucket4j (`bucket4j_jdk17-core`) wired as an in-memory limiter for password-reset endpoints, configurable via `app.rate-limit.*` and covered by `PasswordResetRateLimitIntegrationTest`
 
 ## Local contributor tooling (optional)
 

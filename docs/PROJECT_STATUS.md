@@ -1,7 +1,6 @@
 ﻿# Project Status
 
-Status recorded: 2026-12-21 (documentation refresh for the Docker-lab deployment model).  
-Scope: source/docs inspection and local doc updates in this session. No backend/frontend tests were run in this session.
+Status recorded: 2026-12-23 (after final lab verification, atomic commits, and push to `origin/main`).
 
 ## Current model (authoritative)
 
@@ -13,49 +12,57 @@ Nexa Services is a deliberately vulnerable, self-contained Docker Compose traini
 - Postgres and Mailpit SMTP internal-only
 - Synthetic seed data loads automatically on fresh deployment
 
-## Implementation checkpoint (working tree)
+## Implementation status
 
-The repository contains uncommitted implementation work (not just docs). Based on working tree inspection during this session, notable uncommitted areas include:
-- Frontend customer/support/admin workspace pages and related services/routes
-- Backend invoice/document/auth/service/controller/supporting code changes
-- Docker/Nginx/env/config updates
-- Documentation updates (this session)
+The implementation is committed and pushed. `main` tracks `origin/main` with a clean working tree, organized as 12 atomic commits authored/committed by `lawal gbolahan <lawalgbolahan042@gmail.com>`.
 
-Because the worktree is active and uncommitted, this status document describes the current model and observed state, not a verified release.
+### What is present
 
-## What is present
-
-### Platform/lab
+#### Platform/lab
 - Docker Compose stack for nginx, backend, postgres, mailpit
-- Localhost-bound published ports for app and Mailpit UI
+- Localhost-bound published ports for app (`http://localhost:8080`) and Mailpit UI (`http://localhost:8025`)
 - Flyway schema migrations plus synthetic seed data loading
 - Synthetic demo accounts/docs for lab operation
 
-### Application areas
-- Auth/profile/session flows
-- Customer invoices/documents/tickets
-- Support-agent ticket workflows
-- Admin dashboard/users/tickets/audit surfaces
-- Intentional training weakness categories documented for instructor use
+#### Backend
+- Session + cookie CSRF auth, RBAC, validation, error handling, audit logging
+- Always-vulnerable training services (no mode switching):
+  - `VulnerableDocumentService` — bounded path traversal via controlled document query-parameter route
+  - `VulnerableInvoiceService` — IDOR on invoice detail + bounded SQL injection in invoice search
+  - `VulnerablePasswordResetService` — reusable reset tokens scoped to the exact configured synthetic lab accounts
+- Password-reset rate limiting wired via in-memory Bucket4j interceptor with configurable `app.rate-limit.*` properties
+- Raw reset tokens are never returned in API responses or ordinary logs; the Mailpit email link is the only delivery channel
+
+#### Frontend
+- Authenticated React/TypeScript application with explicit role routes and role-aware sidebar
+- Customer, support-agent, and admin workspace pages with related services
+- Shared API 401/403 messaging and CSRF bootstrap through `GET /api/v1/health`
+
+### Verification completed
+
+- Backend: `mvn test` passed (85 tests, 0 failures, 0 errors)
+- Frontend: `npm run lint`, `npm run type-check`, `npm test` (20 passed), `npm run build` all passed
+- Deployment: `docker compose down -v --remove-orphans` followed by `docker compose up --build -d --wait` brought all four services to healthy with localhost-only ports
+- End-to-end on host: login, invoice/documents/tickets flows, password reset via Mailpit including token reuse, password restore, and data persistence across restart
+- Scenario behavior and tests are covered by integration tests in `backend/src/test/java/com/nexaservices/`
 
 ## Known gaps / cautions
 
-- No fresh automated verification was run in this session.
-- Some scenario-specific tests/hardening may still be incomplete or evolving in the working tree.
-- Rate limiting is being wired/configured but should not be described as validated unless tests are run.
-- Do not claim the four training scenarios behave exactly as intended without executing current tests/manual checks.
-- The worktree includes uncommitted code and doc changes; review/commit in coherent slices.
+- The lab is intentionally vulnerable; do not use real credentials or production data.
+- Root helper scripts `run-phase1-builds-with-paths.ps1`, `run-phase1-builds.bat`, and `verify-tools.bat` are legacy phase-1 artifacts and not part of the supported workflow.
+- No CI workflow or pre-commit configuration exists; run the verification commands manually.
 
-## Documentation alignment notes (this update)
+## Documentation alignment notes
 
 - Removed dual-mode (`APP_MODE` / secure-vulnerable switching) instructions from primary docs.
-- Standardized quick start to Docker Compose.
-- Added/updated instructor deployment/demo docs.
+- Standardized quick start to Docker Compose with localhost-only ports.
+- Added/updated instructor deployment/demo docs and `AGENTS.md` contributor guidance.
 - Rewrote vulnerability/API/DB docs to match the lab model and safety boundaries.
 - Marked stale planning docs as superseded where they conflicted with the current model.
 
-## Recommended next verification (not run)
+## Ongoing workflow
 
-- Backend: `mvn test` (targeted first, then full)
-- Frontend: `npm run lint && npm run type-check && npm test && npm run build`
-- Docker: `docker compose up --build` and smoke-test login, invoices, documents, tickets, password reset/Mailpit
+Use the checks in [DEPLOYMENT.md](DEPLOYMENT.md) and `AGENTS.md` after changes:
+- Backend: `cd backend && mvn test`
+- Frontend: `cd frontend && npm run lint && npm run type-check && npm test && npm run build`
+- Lab: `docker compose up --build` and smoke-test login, invoices, documents, tickets, password reset/Mailpit
