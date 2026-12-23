@@ -54,7 +54,7 @@ The lab always runs vulnerable training implementations; there is no mode switch
 3. **Bounded SQL injection** in customer invoice search
 4. **Reusable password-reset tokens** for exact synthetic lab accounts, retrievable via Mailpit
 
-Detailed scenario descriptions and evidence guidance are instructor-only: [docs/VULNERABILITY_SCENARIOS.md](docs/VULNERABILITY_SCENARIOS.md).
+Detailed scenario descriptions and evidence guidance are instructor-only: [docs/VULNERABILITY_SCENARIOS.md](docs/VULNERABILITY_SCENARIOS.md) and [docs/INSTRUCTOR_GUIDE.md](docs/INSTRUCTOR_GUIDE.md). See [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) for the security model and boundaries.
 
 ## Safety boundaries
 
@@ -117,13 +117,41 @@ The Docker quick start is the supported way to run the lab. Local source develop
 
 For local development you will need the relevant toolchains (for example JDK/Maven for backend work and Node.js/npm for frontend work) and you should follow the package-specific commands in [AGENTS.md](AGENTS.md). The Vite dev server proxies `/api/v1` to `http://localhost:8080` to keep browser cookies same-origin.
 
-Useful references:
+## Documentation
 
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - Docker architecture, ports, environment variables, and operational notes
-- [docs/INSTRUCTOR_GUIDE.md](docs/INSTRUCTOR_GUIDE.md) - instructor-only lab operation guidance
-- [docs/API.md](docs/API.md) - neutral API contract
-- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) - schema overview
-- [docs/DATABASE_SEED.md](docs/DATABASE_SEED.md) - synthetic seed data and reset behavior
+### Product, architecture, and operations
+
+- [docs/SRS.md](docs/SRS.md) - software requirements specification, scope, requirements, and acceptance criteria
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - runtime topology, backend packages, frontend structure, data flows, and security boundaries
+- [docs/DATABASE.md](docs/DATABASE.md) - tables, columns, constraints, indexes, relationships, and synthetic seed data
+- [docs/API.md](docs/API.md) - complete endpoint contract with request/response schemas and status codes
+- [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) - session, CSRF, authorization, file storage, vulnerability, and isolation model
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) - Docker Compose deployment, environment variables, readiness, reset, and troubleshooting
+- [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) and [docs/DATABASE_SEED.md](docs/DATABASE_SEED.md) - concise schema and seed overviews
+- [docs/PERMISSION_MATRIX.md](docs/PERMISSION_MATRIX.md) - endpoint permissions summary
+- [docs/DEMO_ACCOUNTS.md](docs/DEMO_ACCOUNTS.md) - synthetic lab accounts and credentials
+
+### Training and assessment
+
+- [docs/STUDENT_BRIEF.md](docs/STUDENT_BRIEF.md) - student-facing engagement scenario, scope, rules of engagement, objectives, and deliverables
+- [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) - report structure and finding template for student submissions
+- [docs/INSTRUCTOR_GUIDE.md](docs/INSTRUCTOR_GUIDE.md) - instructor-only vulnerability register, verification checklist, remediation guidance, and reset procedure
+- [docs/VULNERABILITY_SCENARIOS.md](docs/VULNERABILITY_SCENARIOS.md) - instructor-only scenario mapping and safety boundaries
+- [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) - current verified project and delivery status
+
+### Verification (contributors)
+
+With local toolchains installed:
+
+```bash
+# Backend (from backend/)
+mvn test
+
+# Frontend (from frontend/)
+npm run lint && npm run type-check && npm test && npm run build
+```
+
+The full Docker Compose path does not require local toolchains; use it for lab operation and smoke testing. See [AGENTS.md](AGENTS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for details.
 
 ## License
 

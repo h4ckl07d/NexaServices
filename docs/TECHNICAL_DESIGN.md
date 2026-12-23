@@ -80,7 +80,8 @@ The deployed lab intentionally includes four weakness categories:
 - Health endpoint used for readiness/bootstrapping checks.
 - Full reset via volume removal.
 
-## Known implementation notes (current workspace)
+## Current implementation notes
 
-- The repository may contain uncommitted work for frontend role workspaces and related backend/document changes.
-- Some tests and scenario-hardening work may be pending; documentation should not claim verification that was not executed.
+- The implementation is committed and verified; see [PROJECT_STATUS.md](PROJECT_STATUS.md) for the latest recorded verification results.
+- Detailed authoritative documentation is maintained in [SRS.md](SRS.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DATABASE.md](DATABASE.md), [API.md](API.md), [SECURITY_DESIGN.md](SECURITY_DESIGN.md), and [DEPLOYMENT.md](DEPLOYMENT.md).
+- The active service beans are always the vulnerable training implementations; `VulnerableStrategySelectionTest` verifies this and there is no runtime mode switch.
