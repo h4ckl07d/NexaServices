@@ -56,13 +56,13 @@ The implementation is committed and pushed. `main` tracks `origin/main` with a c
 
 - Removed dual-mode (`APP_MODE` / secure-vulnerable switching) instructions from primary docs.
 - Standardized quick start to Docker Compose with localhost-only ports.
-- Added/updated instructor deployment/demo docs and `AGENTS.md` contributor guidance.
+- Added/updated deployment and demo documentation.
 - Rewrote vulnerability/API/DB docs to match the lab model and safety boundaries.
 - Marked stale planning docs as superseded where they conflicted with the current model.
 
 ## Ongoing workflow
 
-Use the checks in [DEPLOYMENT.md](DEPLOYMENT.md) and `AGENTS.md` after changes:
+Use the checks in [DEPLOYMENT.md](DEPLOYMENT.md) after changes:
 - Backend: `cd backend && mvn test`
 - Frontend: `cd frontend && npm run lint && npm run type-check && npm test && npm run build`
 - Lab: `docker compose up --build` and smoke-test login, invoices, documents, tickets, password reset/Mailpit

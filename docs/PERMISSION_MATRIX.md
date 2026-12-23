@@ -75,5 +75,5 @@ Authorization is enforced by backend service/controller checks. Frontend route g
 ## Notes
 
 - The backend is authoritative. Do not rely on UI hiding/disabled controls for security.
-- This repository is a deliberately vulnerable training lab. Some endpoints intentionally contain training weaknesses; see [VULNERABILITY_SCENARIOS.md](VULNERABILITY_SCENARIOS.md) (instructor-only) for scenario mapping and evidence guidance.
+- This repository is a deliberately vulnerable training lab. Some endpoints intentionally contain training weaknesses; see [SECURITY_DESIGN.md](SECURITY_DESIGN.md) for scenario mapping and safety boundaries.
 - Do not expose raw reset tokens in API responses or logs.

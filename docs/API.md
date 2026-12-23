@@ -663,7 +663,7 @@ Spring Boot actuator is configured to expose only `health` and `info`, with heal
 
 - Security URL rules permit `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/password-reset/**`, `/api/v1/health`, `/actuator/health`, and `/actuator/info`; `/api/v1/users/me` requires any authenticated role; every other request requires authentication.
 - Controller method security (`@PreAuthorize`) enforces role-specific endpoints; `AdminController` additionally has class-level `@PreAuthorize("hasRole('ADMIN')")`.
-- Service ownership checks enforce customer/agent resource scoping, except where the active training lab implementation intentionally weakens behavior (documented in [SECURITY_DESIGN.md](SECURITY_DESIGN.md) and, for instructors, [VULNERABILITY_SCENARIOS.md](VULNERABILITY_SCENARIOS.md)).
+- Service ownership checks enforce customer/agent resource scoping, except where the active training lab implementation intentionally weakens behavior (documented in [SECURITY_DESIGN.md](SECURITY_DESIGN.md)).
 - Global error handling ensures handled exceptions return `ErrorResponse` with appropriate status codes and no stack traces or internal details.
 
 ## 12. Verification references

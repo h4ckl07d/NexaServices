@@ -54,7 +54,7 @@ The lab always runs vulnerable training implementations; there is no mode switch
 3. **Bounded SQL injection** in customer invoice search
 4. **Reusable password-reset tokens** for exact synthetic lab accounts, retrievable via Mailpit
 
-Detailed scenario descriptions and evidence guidance are instructor-only: [docs/VULNERABILITY_SCENARIOS.md](docs/VULNERABILITY_SCENARIOS.md) and [docs/INSTRUCTOR_GUIDE.md](docs/INSTRUCTOR_GUIDE.md). See [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md) for the security model and boundaries.
+Scenario descriptions and safety boundaries are documented in [docs/SECURITY_DESIGN.md](docs/SECURITY_DESIGN.md).
 
 ## Safety boundaries
 
@@ -115,7 +115,7 @@ Use `docker compose down -v` to return to a clean seeded state; the next `docker
 
 The Docker quick start is the supported way to run the lab. Local source development is optional for contributors working on the codebase.
 
-For local development you will need the relevant toolchains (for example JDK/Maven for backend work and Node.js/npm for frontend work) and you should follow the package-specific commands in [AGENTS.md](AGENTS.md). The Vite dev server proxies `/api/v1` to `http://localhost:8080` to keep browser cookies same-origin.
+For local development you will need the relevant toolchains (for example JDK/Maven for backend work and Node.js/npm for frontend work). The Vite dev server proxies `/api/v1` to `http://localhost:8080` to keep browser cookies same-origin.
 
 ## Documentation
 
@@ -135,8 +135,6 @@ For local development you will need the relevant toolchains (for example JDK/Mav
 
 - [docs/STUDENT_BRIEF.md](docs/STUDENT_BRIEF.md) - student-facing engagement scenario, scope, rules of engagement, objectives, and deliverables
 - [docs/REPORT_TEMPLATE.md](docs/REPORT_TEMPLATE.md) - report structure and finding template for student submissions
-- [docs/INSTRUCTOR_GUIDE.md](docs/INSTRUCTOR_GUIDE.md) - instructor-only vulnerability register, verification checklist, remediation guidance, and reset procedure
-- [docs/VULNERABILITY_SCENARIOS.md](docs/VULNERABILITY_SCENARIOS.md) - instructor-only scenario mapping and safety boundaries
 - [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) - current verified project and delivery status
 
 ### Verification (contributors)
@@ -151,7 +149,7 @@ mvn test
 npm run lint && npm run type-check && npm test && npm run build
 ```
 
-The full Docker Compose path does not require local toolchains; use it for lab operation and smoke testing. See [AGENTS.md](AGENTS.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for details.
+The full Docker Compose path does not require local toolchains; use it for lab operation and smoke testing. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for details.
 
 ## License
 

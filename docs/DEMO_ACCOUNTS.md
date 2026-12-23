@@ -26,5 +26,3 @@ NexaDev-ChangeMe-Immediately!
 ## Password reset lab note
 
 Password-reset testing uses the normal Mailpit inbox at http://localhost:8025. The reset email contains the lab link for the selected synthetic account. Raw reset tokens are not exposed by API responses or ordinary application logs.
-
-For instructor-only scenario context, see [VULNERABILITY_SCENARIOS.md](VULNERABILITY_SCENARIOS.md).

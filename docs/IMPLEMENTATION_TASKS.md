@@ -13,8 +13,6 @@ The original phased plan assumed dual-mode (`SECURE`/`VULNERABLE`) implementatio
 
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) - current status snapshot and known gaps
 - [DEPLOYMENT.md](DEPLOYMENT.md) - Docker architecture and operations
-- [INSTRUCTOR_GUIDE.md](INSTRUCTOR_GUIDE.md) - instructor lab operation/reset/evidence guidance
-- [VULNERABILITY_SCENARIOS.md](VULNERABILITY_SCENARIOS.md) - instructor-only scenario mapping
 - [REQUIREMENTS.md](REQUIREMENTS.md) and [TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) - current model summaries
 
 ## Historical note

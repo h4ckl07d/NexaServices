@@ -24,7 +24,7 @@ Nexa Services provides a realistic SaaS-style web application for authorized web
 - Admin user management: user listing/detail, account enable/disable, and role replacement.
 - Admin dashboard aggregates and audit-log viewing.
 - Automatic schema creation through Flyway migrations and automatic loading of synthetic seed data on a fresh Docker Compose deployment.
-- Exactly four bounded, always-enabled training weakness categories (documented in `VULNERABILITY_SCENARIOS.md` and `INSTRUCTOR_GUIDE.md`).
+- Exactly four bounded, always-enabled training weakness categories (see [SECURITY_DESIGN.md](SECURITY_DESIGN.md)).
 - Localhost-bound web entry point and Mailpit inbox for lab email delivery.
 
 ### 2.2 Out of scope

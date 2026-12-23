@@ -241,4 +241,4 @@ Customer, agent, and admin endpoints share `TicketService` and `TicketStatusPoli
 
 - Backend tests (`backend/src/test/java/com/nexaservices/`) use Spring Boot test support with H2 in PostgreSQL mode (`application-test.yml` and `src/test/resources/schema.sql`), Flyway disabled for tests, and mocked `JavaMailSender`. Coverage includes auth/session/CSRF, CORS preflight, rate limits, admin, tickets, documents, invoices, vulnerable scenario behavior, and strategy selection.
 - Frontend tests (`frontend/src/**/*.test.*`) use Vitest, jsdom, and Testing Library for components, routing guard, auth context, and role pages.
-- Verification commands are documented in [DEPLOYMENT.md](DEPLOYMENT.md) and `AGENTS.md`.
+- Verification commands are documented in [DEPLOYMENT.md](DEPLOYMENT.md).

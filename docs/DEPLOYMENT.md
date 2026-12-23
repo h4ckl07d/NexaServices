@@ -215,7 +215,7 @@ If used locally by contributors:
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-The Vite development server (`npm run dev` in `frontend/`, port 5173) proxies `/api/v1` to `http://localhost:8080` so browser cookies remain same-origin. Local source development requires JDK/Maven and Node.js toolchains; see `AGENTS.md`.
+The Vite development server (`npm run dev` in `frontend/`, port 5173) proxies `/api/v1` to `http://localhost:8080` so browser cookies remain same-origin. Local source development requires JDK/Maven and Node.js toolchains.
 
 ## 11. Troubleshooting
 

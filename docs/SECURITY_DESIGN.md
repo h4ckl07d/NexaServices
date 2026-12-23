@@ -13,7 +13,7 @@ Nexa Services is an **always-vulnerable, bounded training lab**. It is never con
 - `SecureInvoiceService`, `SecureDocumentService`, and `SecurePasswordResetService` remain in the codebase only as non-bean base classes that the active services extend to reuse all non-training behavior.
 - `VulnerableStrategySelectionTest` verifies that the vulnerable implementations are the active beans.
 
-The lab intentionally contains **four bounded weakness scenarios** (detailed for instructors in [VULNERABILITY_SCENARIOS.md](VULNERABILITY_SCENARIOS.md) and [INSTRUCTOR_GUIDE.md](INSTRUCTOR_GUIDE.md)):
+The lab intentionally contains **four bounded weakness scenarios**:
 
 | ID | Category | Surface | Bound |
 |---|---|---|---|
