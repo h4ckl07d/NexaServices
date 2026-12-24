@@ -113,6 +113,48 @@ class VulnerableDocumentControllerIntegrationTest {
     }
 
     @Test
+    void pathDownloadQueryReferenceOverridesPathDocumentAndReturnsFixture() throws Exception {
+        mockMvc.perform(get("/api/v1/documents/{reference}/download", ownDocument.getId())
+                        .param("reference", "../nexa-lab-fixtures/traversal-target.txt")
+                        .with(user(AppUserPrincipal.from(customer))))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(FIXTURE))
+                .andExpect(header().string("Content-Type", "text/plain"))
+                .andExpect(header().string("Content-Disposition", containsString("traversal-target.txt")));
+    }
+
+    @Test
+    void pathDownloadQueryReferenceReadsUnrelatedFileOutsideDocumentRoot() throws Exception {
+        mockMvc.perform(get("/api/v1/documents/{reference}/download", ownDocument.getId())
+                        .param("reference", "../nexa-lab-outside.txt")
+                        .with(user(AppUserPrincipal.from(customer))))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(OUTSIDE))
+                .andExpect(header().string("Content-Type", "text/plain"))
+                .andExpect(header().string("Content-Disposition", containsString("nexa-lab-outside.txt")));
+    }
+
+    @Test
+    void pathDownloadQueryReferenceStillEnforcesOwnershipForDocumentUuid() throws Exception {
+        mockMvc.perform(get("/api/v1/documents/{reference}/download", ownDocument.getId())
+                        .param("reference", otherDocument.getId().toString())
+                        .with(user(AppUserPrincipal.from(customer))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void pathDownloadInvalidOrBlankQueryReferenceReturnsNotFound() throws Exception {
+        mockMvc.perform(get("/api/v1/documents/{reference}/download", ownDocument.getId())
+                        .param("reference", "not-a-reference")
+                        .with(user(AppUserPrincipal.from(customer))))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/documents/{reference}/download", ownDocument.getId())
+                        .param("reference", " ")
+                        .with(user(AppUserPrincipal.from(customer))))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void ordinaryDocumentDownloadStillEnforcesOwnership() throws Exception {
         mockMvc.perform(get("/api/v1/documents/{reference}/download", ownDocument.getId())
                         .with(user(AppUserPrincipal.from(customer))))

@@ -101,12 +101,12 @@ class DocumentControllerIntegrationTest {
     }
 
     @Test
-    void downloadByQueryDoesNotDiscloseUnconfiguredFiles() throws Exception {
+    void downloadByQueryReturnsNotFoundForMissingReferenceFile() throws Exception {
         mockMvc.perform(get("/api/v1/documents/download")
-                        .param("reference", "../../../etc/passwd")
+                        .param("reference", "../nexa-missing-file.txt")
                         .with(user(AppUserPrincipal.from(customer))))
-                .andExpect(status().is4xxClientError())
-                .andExpect(content().string(not(containsString("root:"))));
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(not(containsString("Synthetic"))));
     }
 
     @Test

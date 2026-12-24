@@ -59,10 +59,12 @@ public class DocumentController {
 
     @GetMapping("/documents/{reference}/download")
     @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<Resource> download(@PathVariable String reference,
+    public ResponseEntity<Resource> download(@PathVariable("reference") String pathReference,
+                                             @RequestParam(value = "reference", required = false) String queryReference,
                                              @AuthenticationPrincipal AppUserPrincipal principal,
                                              HttpServletRequest request) {
-        return downloadResource(reference, principal, request);
+        String effectiveReference = queryReference != null ? queryReference : pathReference;
+        return downloadResource(effectiveReference, principal, request);
     }
 
     @GetMapping("/documents/download")
