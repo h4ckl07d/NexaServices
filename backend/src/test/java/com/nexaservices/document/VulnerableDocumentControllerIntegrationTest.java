@@ -25,7 +25,6 @@ import java.time.Instant;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -38,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class VulnerableDocumentControllerIntegrationTest {
     private static final byte[] PDF = "%PDF-1.7\nSynthetic document\n%%EOF".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] FIXTURE = "Synthetic Nexa Services laboratory fixture.".getBytes(StandardCharsets.UTF_8);
-    private static final byte[] OUTSIDE = "Synthetic file outside the lab fixture.".getBytes(StandardCharsets.UTF_8);
+    private static final byte[] OUTSIDE = "Synthetic file outside the document root.".getBytes(StandardCharsets.UTF_8);
 
     @Autowired private MockMvc mockMvc;
     @Autowired private DocumentRepository documentRepository;
@@ -82,7 +81,7 @@ class VulnerableDocumentControllerIntegrationTest {
     }
 
     @Test
-    void traversalReferenceReturnsOnlyTheConfiguredSyntheticFixture() throws Exception {
+    void configuredSyntheticFixtureRemainsReachable() throws Exception {
         mockMvc.perform(get("/api/v1/documents/download")
                         .param("reference", "../nexa-lab-fixtures/traversal-target.txt")
                         .with(user(AppUserPrincipal.from(customer))))
@@ -93,18 +92,24 @@ class VulnerableDocumentControllerIntegrationTest {
     }
 
     @Test
-    void traversalCannotReachUnrelatedOrHostFiles() throws Exception {
+    void traversalReferenceCanReadUnrelatedFilesOutsideDocumentRoot() throws Exception {
         mockMvc.perform(get("/api/v1/documents/download")
                         .param("reference", "../nexa-lab-outside.txt")
                         .with(user(AppUserPrincipal.from(customer))))
-                .andExpect(status().is4xxClientError())
-                .andExpect(content().string(not(containsString("Synthetic file outside the lab fixture"))));
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(OUTSIDE))
+                .andExpect(header().string("Content-Type", "text/plain"))
+                .andExpect(header().string("Content-Disposition", containsString("nexa-lab-outside.txt")));
+    }
 
+    @Test
+    void absoluteReferenceCanReadFilesOutsideDocumentRoot() throws Exception {
         mockMvc.perform(get("/api/v1/documents/download")
-                        .param("reference", "../../../etc/passwd")
+                        .param("reference", outsideFile.toAbsolutePath().toString().replace('\\', '/'))
                         .with(user(AppUserPrincipal.from(customer))))
-                .andExpect(status().is4xxClientError())
-                .andExpect(content().string(not(containsString("root:"))));
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(OUTSIDE))
+                .andExpect(header().string("Content-Type", "text/plain"));
     }
 
     @Test

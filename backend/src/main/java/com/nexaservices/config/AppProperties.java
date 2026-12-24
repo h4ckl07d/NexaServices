@@ -105,11 +105,8 @@ public class AppProperties {
         }
     }
 
-    /** Lab-only fixture and account scopes for the bounded training scenarios. */
+    /** Lab-only configuration for the training scenarios. */
     public static class Lab {
-        @NotBlank
-        private String documentFixturePath = "/tmp/nexa-lab-fixtures/traversal-target.txt";
-
         @NotEmpty
         private List<String> resetAccountEmails = new ArrayList<>(List.of(
                 "amina.yusuf@customers.example.test",
@@ -118,9 +115,6 @@ public class AppProperties {
                 "tomi.adebayo@agents.example.test",
                 "bisi.okon@agents.example.test",
                 "nexa.admin@example.test"));
-
-        public String getDocumentFixturePath() { return documentFixturePath; }
-        public void setDocumentFixturePath(String documentFixturePath) { this.documentFixturePath = documentFixturePath; }
 
         public List<String> getResetAccountEmails() { return resetAccountEmails; }
         public void setResetAccountEmails(List<String> resetAccountEmails) { this.resetAccountEmails = resetAccountEmails; }

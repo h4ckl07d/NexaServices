@@ -1,6 +1,6 @@
 ﻿# Project Status
 
-Status recorded: 2026-12-23 (after final lab verification, atomic commits, and push to `origin/main`).
+Status recorded: 2026-12-24 (after final lab verification, atomic commits, and push to `origin/main`).
 
 ## Current model (authoritative)
 
@@ -27,7 +27,7 @@ The implementation is committed and pushed. `main` tracks `origin/main` with a c
 #### Backend
 - Session + cookie CSRF auth, RBAC, validation, error handling, audit logging
 - Always-vulnerable training services (no mode switching):
-  - `VulnerableDocumentService` — bounded path traversal via controlled document query-parameter route
+  - `VulnerableDocumentService` — path traversal via controlled document query-parameter route (can read files readable inside the backend container)
   - `VulnerableInvoiceService` — IDOR on invoice detail + bounded SQL injection in invoice search
   - `VulnerablePasswordResetService` — reusable reset tokens scoped to the exact configured synthetic lab accounts
 - Password-reset rate limiting wired via in-memory Bucket4j interceptor with configurable `app.rate-limit.*` properties
@@ -40,7 +40,7 @@ The implementation is committed and pushed. `main` tracks `origin/main` with a c
 
 ### Verification completed
 
-- Backend: `mvn test` passed (85 tests, 0 failures, 0 errors)
+- Backend: `mvn test` passed (86 tests, 0 failures, 0 errors)
 - Frontend: `npm run lint`, `npm run type-check`, `npm test` (20 passed), `npm run build` all passed
 - Deployment: `docker compose down -v --remove-orphans` followed by `docker compose up --build -d --wait` brought all four services to healthy with localhost-only ports
 - End-to-end on host: login, invoice/documents/tickets flows, password reset via Mailpit including token reuse, password restore, and data persistence across restart

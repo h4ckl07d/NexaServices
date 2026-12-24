@@ -7,7 +7,7 @@ Nexa Services is a deliberately vulnerable training lab implemented as a Spring 
 The design prioritizes:
 - realistic SaaS behavior,
 - self-contained local deployment,
-- bounded intentional weaknesses for training,
+- intentional training weaknesses with documented lab boundaries,
 - clear operational/reset workflow.
 
 ## Runtime architecture
@@ -51,9 +51,9 @@ The design prioritizes:
 
 ## Security model (training lab)
 
-### Always-on training weaknesses (bounded)
+### Always-on training weaknesses
 The deployed lab intentionally includes four weakness categories:
-1. Path traversal in document retrieval via controlled query-parameter download route.
+1. Path traversal in document retrieval via controlled query-parameter download route (can read files readable by the backend process inside the container).
 2. IDOR/broken object-level authorization in customer invoice detail.
 3. Bounded SQL injection in customer invoice search.
 4. Reusable password-reset token behavior for exact synthetic lab accounts.

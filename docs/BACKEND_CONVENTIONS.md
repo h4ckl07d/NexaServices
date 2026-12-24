@@ -12,7 +12,7 @@
 - Validate request payloads at the boundary (`@Valid`, Jakarta constraints).
 
 ## Security and safety (lab model)
-- This is a deliberately vulnerable training lab, but vulnerabilities must remain bounded to the documented scenarios.
+- This is a deliberately vulnerable training lab, but vulnerabilities must remain limited to the documented scenarios and boundaries.
 - Do not add raw password-reset tokens to API responses or ordinary logs.
 - Keep auth/session/CSRF/RBAC/input validation/audit controls intact except where an intentional training weakness is explicitly implemented.
 - Never trust client-supplied identity/role/ownership fields for authorization.

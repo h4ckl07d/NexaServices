@@ -49,7 +49,7 @@ A fresh deployment seeds synthetic customers, support agents, an administrator, 
 
 The lab always runs vulnerable training implementations; there is no mode switch or instructor activation step. It includes exactly four intentional weakness categories for authorized practice:
 
-1. **Path traversal** in document retrieval via a controlled query-parameter download route
+1. **Path traversal** in document retrieval via a controlled query-parameter download route; authenticated customers can read files readable by the backend process inside the backend container
 2. **Broken access control / IDOR** in customer invoice detail access
 3. **Bounded SQL injection** in customer invoice search
 4. **Reusable password-reset tokens** for exact synthetic lab accounts, retrievable via Mailpit
@@ -61,6 +61,7 @@ Scenario descriptions and safety boundaries are documented in [docs/SECURITY_DES
 - Raw password-reset tokens are never returned in API responses or written to ordinary application logs; the Mailpit email link is the lab delivery channel for synthetic reset tokens.
 - Authentication, server-side sessions, HTTP-only cookies, CSRF protection, role-based access control where not intentionally weakened, input validation, centralized exception handling, and audit logging remain in place.
 - Password-reset endpoints are rate-limited by an in-memory Bucket4j interceptor with configurable `app.rate-limit.*` properties; see `backend/src/test/java/com/nexaservices/ratelimit/PasswordResetRateLimitIntegrationTest.java`.
+- The path-traversal scenario can read files readable by the non-root backend process inside the backend container; it does not expose the host filesystem or other containers.
 - The lab is intended for isolated local use. Use only synthetic data and credentials.
 
 ## Troubleshooting

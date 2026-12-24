@@ -97,7 +97,5 @@ app:
       refill-minutes: ${APP_RATE_LIMIT_RESET_CONFIRM_REFILL_MINUTES:60}
 
   lab:
-    # Instructor-only synthetic fixture used by the bounded path-resolution scenario.
-    document-fixture-path: ${APP_LAB_DOCUMENT_FIXTURE:/tmp/nexa-lab-fixtures/traversal-target.txt}
     # Exact synthetic accounts eligible for the reset-reuse scenario.
     reset-account-emails: ${APP_LAB_RESET_ACCOUNTS:amina.yusuf@customers.example.test,chidi.okafor@customers.example.test,zainab.bello@customers.example.test,tomi.adebayo@agents.example.test,bisi.okon@agents.example.test,nexa.admin@example.test}

@@ -403,7 +403,7 @@ Upload format and limits:
 
 - **Access:** `CUSTOMER`.
 - **Path:** `reference` string.
-- **Behavior:** delegates to `DocumentService.downloadByReference`. In the active lab implementation, a non-blank non-absolute reference that resolves from the configured document root exactly to the configured synthetic fixture (`app.lab.document-fixture-path`) returns that fixture; otherwise normal UUID-based reference handling looks up the document and enforces ownership. See [SECURITY_DESIGN.md](SECURITY_DESIGN.md) for the exact boundary.
+- **Behavior:** delegates to `DocumentService.downloadByReference`. In the active lab implementation, a non-blank reference is resolved relative to the configured document root (or accepted as an absolute path) and normalized without containment or ownership checks. If it resolves to an existing regular file readable by the backend process, the bytes are returned with `Content-Type: text/plain` and the resolved filename as the attachment name (fixed metadata ID `00000000-0000-4000-8000-000000000042`); for example, `..%2F..%2Fetc%2Fpasswd` reads `/etc/passwd` inside the backend container. Otherwise normal UUID-based reference handling looks up the document and enforces ownership. See [SECURITY_DESIGN.md](SECURITY_DESIGN.md) for details.
 - **Responses:**
   - `200 OK` — binary file content; headers include `Content-Type` from metadata, `Content-Length`, and `Content-Disposition: attachment` with filename.
   - `400 Bad Request` — invalid/unavailable document content during normal storage resolution.

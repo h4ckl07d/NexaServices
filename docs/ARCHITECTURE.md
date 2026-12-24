@@ -58,7 +58,7 @@ The network `nexa_lab_net` is a Docker bridge network. It is intentionally not m
 - Built with Maven and Eclipse Temurin 25 in `backend/Dockerfile`; runs as non-root user `nexaapp` on `eclipse-temurin:25-jre-noble`.
 - Listens on port 8080 inside the container (`SERVER_ADDRESS=0.0.0.0` in Compose so Nginx can reach it), with no host port mapping.
 - Uses Spring Web MVC, Spring Security, Spring Data JPA, Bean Validation, Flyway, Spring Mail, and Bucket4j.
-- Container image pre-creates `/app/documents` and the synthetic lab fixture `/tmp/nexa-lab-fixtures/traversal-target.txt`.
+- Container image pre-creates `/app/documents` and a synthetic sample target `/tmp/nexa-lab-fixtures/traversal-target.txt`.
 - Environment config comes from `backend/src/main/resources/application.yml` plus Compose environment variables. `application-test.yml` overrides settings for tests using in-memory H2 and a mocked `JavaMailSender`.
 
 ### 2.3 PostgreSQL
@@ -138,7 +138,6 @@ The lab has no runtime secure/vulnerable mode. Some `Secure*` classes remain in 
 - `app.document.root` — filesystem root for document storage (Compose: `/app/documents`, volume `nexa_documents`).
 - `app.password-reset.token-expiry-minutes` (default 15) and `app.password-reset.from-address`.
 - `app.rate-limit.reset-request.*` and `app.rate-limit.reset-confirm.*` — capacity and refill minutes.
-- `app.lab.document-fixture-path` — synthetic fixture used by the bounded reference-download implementation.
 - `app.lab.reset-account-emails` — exact synthetic account emails eligible for the token-reuse training behavior.
 
 ## 4. Frontend architecture
@@ -211,7 +210,7 @@ Frontend route guards are user-experience routing only; backend authorization re
 ### 5.3 Document upload/download
 
 - Upload (`multipart/form-data`) validates file presence/size/name extension/content type/magic bytes, generates a UUID-based storage filename, writes under configured document root via `DocumentStorageService`, persists metadata, and records rollback cleanup if metadata persistence fails.
-- Download by reference (`GET /documents/{reference}/download` or `GET /documents/download?reference=...`) calls the active `DocumentService.downloadByReference`. The active `VulnerableDocumentService` may serve only the configured synthetic fixture when the normalized reference path resolves exactly to it; otherwise it delegates to the shared UUID/ownership behavior.
+- Download by reference (`GET /documents/{reference}/download` or `GET /documents/download?reference=...`) calls the active `DocumentService.downloadByReference`. The active `VulnerableDocumentService` resolves a relative reference against `app.document.root` or accepts an absolute path, normalizes it without containment or ownership checks, and returns any existing regular file readable by the backend process (`text/plain`, fixed metadata ID `00000000-0000-4000-8000-000000000042`). Non-file, blank, or malformed references fall back to shared UUID/ownership behavior.
 - See [SECURITY_DESIGN.md](SECURITY_DESIGN.md) for the file-storage and reference-resolution boundaries.
 
 ### 5.4 Password reset
@@ -234,7 +233,7 @@ Customer, agent, and admin endpoints share `TicketService` and `TicketStatusPoli
 - **CSRF boundary:** cookie-based double-submit CSRF for unsafe methods; missing/mismatched token is rejected with `403`.
 - **Authorization boundary:** backend Spring Security URL rules and `@PreAuthorize` role checks, plus service-layer ownership checks for invoices, documents, and tickets; intentional gaps exist in the always-vulnerable training implementations documented in [SECURITY_DESIGN.md](SECURITY_DESIGN.md).
 - **Data boundary:** synthetic seed data only; passwords hashed with BCrypt; reset token secrets stored hashed; DTO projections exclude secrets; audit descriptions exclude secrets/raw tokens.
-- **Filesystem boundary:** document storage root configurable via `APP_DOCUMENT_ROOT`; storage names server-generated; containment checks reject absolute/nested paths and symlink escapes for normal storage operations. The bounded reference-download scenario is restricted to the configured synthetic fixture.
+- **Filesystem boundary:** document storage root configurable via `APP_DOCUMENT_ROOT`; storage names server-generated; containment checks reject absolute/nested paths and symlink escapes for normal storage operations. The intentional V1 reference-download path can read files readable by the non-root backend process inside the backend container (for example `/etc/passwd`); it does not directly expose the host filesystem or other containers.
 - **Operational boundary:** base Compose intentionally omits backend/Postgres/SMTP host ports; `docker-compose.dev.yml` exposes them for contributors and must not be used for the student lab.
 
 ## 7. Testing and verification architecture

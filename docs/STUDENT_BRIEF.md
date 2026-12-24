@@ -4,7 +4,7 @@
 
 **Client (fictional):** Nexa Services, a small-business service management company that provides customer accounts, invoicing, document storage, and support-ticket workflows through a web application.
 
-**Target:** The Nexa Services training-lab application deployed locally for this assessment. The environment is a deliberately vulnerable, self-contained Docker Compose lab created for authorized cybersecurity training. The lab contains a small, bounded set of intentional weaknesses and synthetic data. Your engagement is to perform a structured, professional security assessment of the deployed application within the rules below.
+**Target:** The Nexa Services training-lab application deployed locally for this assessment. The environment is a deliberately vulnerable, self-contained Docker Compose lab created for authorized cybersecurity training. The lab contains a small, intentional set of training weaknesses and synthetic data. Your engagement is to perform a structured, professional security assessment of the deployed application within the rules below.
 
 **Your role:** You are an authorized penetration tester / application security assessor engaged by the course instructor acting on behalf of the fictional client. You will plan and conduct the assessment, validate findings, assess risk, and deliver a professional written report with practical remediation guidance.
 
@@ -39,7 +39,7 @@ If you discover something that appears outside the intended lab boundaries, stop
 4. **Respect rate limits:** Do not bypass or exhaust application rate limits to test availability.
 5. **Evidence handling:** Capture only what is needed to support a finding. Redact session cookies, passwords, password hashes, raw reset tokens, and other secrets from screenshots, logs, and report excerpts. Do not include unnecessary tokens in the final report.
 6. **No data exfiltration:** Do not copy lab data outside the assessment environment except as needed for your own report evidence.
-7. **Stop and report:** If the lab becomes unstable, if testing causes unintended effects, or if you find an issue outside the expected bounded scope, stop and notify your instructor.
+7. **Stop and report:** If the lab becomes unstable, if testing causes unintended effects, or if you find an issue outside the expected scope and safety boundaries, stop and notify your instructor.
 8. **Resets:** Do not attempt to reset or reconfigure the lab environment yourself unless instructed. Ask your instructor if the environment needs a clean reset after testing.
 9. **Professional conduct:** Document accurately. Do not exaggerate impact or claim findings you have not verified. Distinguish confirmed observations from assumptions.
 10. **Academic integrity:** Complete the assessment yourself or with your assigned team as directed by your instructor. Do not copy another student's report or reuse test output from an unauthorized source.

@@ -24,7 +24,7 @@ Nexa Services provides a realistic SaaS-style web application for authorized web
 - Admin user management: user listing/detail, account enable/disable, and role replacement.
 - Admin dashboard aggregates and audit-log viewing.
 - Automatic schema creation through Flyway migrations and automatic loading of synthetic seed data on a fresh Docker Compose deployment.
-- Exactly four bounded, always-enabled training weakness categories (see [SECURITY_DESIGN.md](SECURITY_DESIGN.md)).
+- Exactly four always-enabled training weakness categories (see [SECURITY_DESIGN.md](SECURITY_DESIGN.md)).
 - Localhost-bound web entry point and Mailpit inbox for lab email delivery.
 
 ### 2.2 Out of scope
@@ -84,7 +84,7 @@ Nexa Services provides a realistic SaaS-style web application for authorized web
 | FR-DOC-01 | A customer can list their own document metadata with pagination, sorted by creation time descending. |
 | FR-DOC-02 | A customer can retrieve metadata for an owned document and download an owned document by UUID reference. Access to another customer's document is denied with `403 Forbidden`; missing documents return `404 Not Found`. |
 | FR-DOC-03 | Document downloads are available through a UUID reference path route and a query-parameter route (`GET /api/v1/documents/download?reference=...`). Both routes delegate to the document service's reference download method. |
-| FR-DOC-04 | In the active lab implementation, the download-by-reference method resolves the supplied reference relative to the configured document root and serves the configured synthetic lab fixture when the resolved path exactly matches `app.lab.document-fixture-path`; other values fall back to normal UUID/reference handling. |
+| FR-DOC-04 | In the active lab implementation, the download-by-reference method resolves a non-blank reference relative to the configured document root (or accepts an absolute path) and normalizes it without containment or ownership checks. If the resolved path is an existing regular file readable by the backend process, its content is returned; otherwise normal UUID/reference handling looks up the document and enforces ownership. This can reach files readable inside the backend container, such as `../../../etc/passwd`. |
 | FR-DOC-05 | A customer can upload a document. Uploads are `multipart/form-data`, limited to 5 MiB, and allow only PDF, PNG, JPEG/JPG, and DOCX files whose filename extension, declared content type, and file signature/content are consistent. |
 | FR-DOC-06 | Document storage filenames are server-generated UUID-based names under the configured document root (`APP_DOCUMENT_ROOT`). Client filenames and identifiers never determine storage paths. Display names are sanitized to a safe basename of at most 255 characters. |
 | FR-DOC-07 | A customer can delete an owned document; the stored file and metadata record are removed. |
@@ -141,14 +141,14 @@ Nexa Services provides a realistic SaaS-style web application for authorized web
 
 | ID | Category | Requirement |
 |---|---|---|
-| NFR-01 | Security (lab model) | Vulnerabilities must remain bounded to the four documented training scenarios; no additional destructive or unrestricted weakness may be introduced. |
+| NFR-01 | Security (lab model) | Vulnerabilities must remain limited to the four documented training scenarios and their documented boundaries; no additional destructive weakness or host-level escape may be introduced. |
 | NFR-02 | Isolation | Published ports bind to `127.0.0.1` only. Backend, PostgreSQL, and Mailpit SMTP must have no host-published ports in the base Compose stack. |
 | NFR-03 | Session security | Authentication uses server-side HTTP sessions with `JSESSIONID` (`HttpOnly`, `SameSite=Strict`, configurable `Secure`, 30-minute timeout). Session fixation protection changes the session ID on authentication, and logout invalidates the session. |
 | NFR-04 | CSRF protection | All cookie-authenticated state-changing requests require a matching `XSRF-TOKEN` cookie / `X-XSRF-TOKEN` header pair. Missing or invalid CSRF tokens are rejected with `403`. |
 | NFR-05 | Authorization | Backend `@PreAuthorize`/security rules and service ownership checks are authoritative. Frontend route guards are UX-only. |
 | NFR-06 | Input validation and errors | Request bodies/parameters are validated at the API boundary. Error responses use a consistent JSON shape with appropriate HTTP status codes and must not expose stack traces, SQL, secrets, raw tokens, or internal details. |
 | NFR-07 | Secret handling | Raw password-reset tokens must not appear in API responses or ordinary logs. Passwords are stored as BCrypt hashes. Audit logs contain no passwords, hashes, session IDs, or raw tokens. |
-| NFR-08 | File safety | Document storage paths are server-generated and constrained under the configured document root. Downloads/deletes reject paths outside the root and symlinks resolving outside the root. |
+| NFR-08 | File safety | Document storage paths are server-generated and constrained under the configured document root. Normal upload/load/delete operations reject paths outside the root and symlinks resolving outside the root; the intentional V1 reference-download path is the documented exception. |
 | NFR-09 | Rate limiting | Password-reset request and confirm endpoints are protected by an in-memory Bucket4j limiter keyed by client address/endpoint with configurable `app.rate-limit.*` capacity/refill properties. |
 | NFR-10 | Reliability and readiness | Compose services define health checks and dependencies so the frontend waits for a healthy backend and the backend waits for healthy PostgreSQL and Mailpit. |
 | NFR-11 | Data integrity | Database constraints enforce allowed role names, invoice status/amount rules, ticket status, non-empty display/subject/body fields, UUID primary keys, and foreign keys. Money uses `NUMERIC(12,2)`/`BigDecimal`. |
@@ -192,7 +192,7 @@ The following criteria are testable against the implementation and existing test
 ### 6.4 Documents
 
 - [ ] **AC-19:** Customers can list and fetch metadata only for their own documents; another customer's document returns `403` and missing/invalid identifiers return `404`/`400` as applicable.
-- [ ] **AC-20:** Customers can download owned files by UUID path/query reference; another customer's document returns `403`. The active lab implementation returns the configured synthetic traversal fixture only for the exact configured fixture path and does not expose other host files.
+- [ ] **AC-20:** Customers can download owned files by UUID path/query reference; another customer's document returns `403`. The active lab implementation also allows relative traversal or absolute references to read any existing regular file readable by the backend process inside the backend container (for example `../../../etc/passwd`), while non-file references fall back to ownership-enforcing document lookup.
 - [ ] **AC-21:** Valid PDF/PNG/JPEG/DOCX uploads return `201` and store the file under a server-generated UUID-based name; invalid extension/type/mismatch/missing files return `400`; files over 5 MiB return `413`.
 - [ ] **AC-22:** Admin document upload accepts `ownerId`, stores metadata/file, and returns metadata (`201`); admin metadata/delete work for any document; non-admins receive `403` on admin document routes.
 - [ ] **AC-23:** Deleting a document removes both metadata and stored file (`204`).

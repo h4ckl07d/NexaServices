@@ -90,7 +90,6 @@ Additional configurable backend properties (application.yml defaults; override o
 | `APP_RATE_LIMIT_RESET_REQUEST_REFILL_MINUTES` | `15` | Reset request refill interval |
 | `APP_RATE_LIMIT_RESET_CONFIRM_CAPACITY` | `10` | Reset confirm capacity per client key |
 | `APP_RATE_LIMIT_RESET_CONFIRM_REFILL_MINUTES` | `60` | Reset confirm refill interval |
-| `APP_LAB_DOCUMENT_FIXTURE` | `/tmp/nexa-lab-fixtures/traversal-target.txt` | Synthetic fixture for bounded reference-download scenario; created in backend image |
 | `APP_LAB_RESET_ACCOUNTS` | Six seeded account emails | Exact synthetic accounts eligible for reset-token reuse scenario |
 
 Notes:

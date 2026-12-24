@@ -4,7 +4,7 @@ This document describes the security architecture, controls, intentional weaknes
 
 ## 1. Security model overview
 
-Nexa Services is an **always-vulnerable, bounded training lab**. It is never configured as a secure production system and has no runtime mode switch:
+Nexa Services is an **always-vulnerable, self-contained training lab**. It is never configured as a secure production system and has no runtime mode switch:
 
 - No `APP_MODE` property.
 - No secure/vulnerable strategy selection or activation endpoint.
@@ -13,16 +13,16 @@ Nexa Services is an **always-vulnerable, bounded training lab**. It is never con
 - `SecureInvoiceService`, `SecureDocumentService`, and `SecurePasswordResetService` remain in the codebase only as non-bean base classes that the active services extend to reuse all non-training behavior.
 - `VulnerableStrategySelectionTest` verifies that the vulnerable implementations are the active beans.
 
-The lab intentionally contains **four bounded weakness scenarios**:
+The lab intentionally contains **four intentional weakness scenarios**:
 
 | ID | Category | Surface | Bound |
 |---|---|---|---|
-| V1 | Path traversal / file access control weakness | Document download by reference | Only the configured synthetic lab fixture can be reached; arbitrary host files are not exposed |
+| V1 | Path traversal / file access control weakness | Document download by reference | Any regular file readable by the backend process inside the container can be reached via relative traversal or an absolute path (for example `../../../etc/passwd`); the host filesystem is not directly exposed |
 | V2 | Broken object-level authorization / IDOR | Customer invoice detail by UUID | Existing synthetic invoice data only; no mutation endpoint on this path |
 | V3 | Bounded SQL/JPQL injection | Customer invoice search | Only synthetic invoice data; destructive/multi-statement keywords and control characters rejected; admin search parameterized |
 | V4 | Reusable password-reset tokens | Password reset confirm / Mailpit flow | Only exact synthetic accounts configured in `app.lab.reset-account-emails`; hashing, expiry, and rate limits remain active |
 
-Everything outside those four bounded scenarios is intended to behave as a normally secured application. If a tester discovers behavior outside these bounds, treat it as an unintended defect.
+Everything outside those four scenarios is intended to behave as a normally secured application. If a tester discovers behavior outside these bounds, treat it as an unintended defect.
 
 ## 2. Identity, session, and authentication
 
@@ -150,7 +150,7 @@ Nginx proxies `/api/v1/` and `/actuator/` to the backend, forwarding `X-Forwarde
 | Register/login/logout/reset | Yes | Yes (login/reset) | Yes (login/reset) |
 | View/update own profile | Yes | Yes | Yes |
 | Customer invoice list/search/detail | Yes (intentional gaps in detail/search) | No | Global via admin endpoints |
-| Customer document list/metadata/download/upload/delete | Own documents (plus bounded reference behavior) | No | Any document metadata/delete; upload for owner |
+| Customer document list/metadata/download/upload/delete | Own documents (plus reference path-traversal behavior) | No | Any document metadata/delete; upload for owner |
 | Customer tickets | Own tickets/messages | Assigned tickets/messages/status | All tickets/status/assignment |
 | Admin dashboard/users/roles/audit | No | No | Yes |
 
@@ -166,7 +166,7 @@ Nginx proxies `/api/v1/` and `/actuator/` to the backend, forwarding `X-Forwarde
 
 | Area | Active vulnerable behavior | Secure behavior available in base / remediation direction |
 |---|---|---|
-| Document reference download | `VulnerableDocumentService.downloadByReference` accepts a non-blank, non-absolute reference, normalizes `root.resolve(reference)`, and if the result equals the configured fixture path and is a regular non-symlink file, returns that fixture (`text/plain`, fixed metadata ID `00000000-0000-4000-8000-000000000042`). All other values delegate to UUID/reference lookup with ownership checks. | `SecureDocumentService.downloadByReference` accepts only a UUID reference, looks up the document, enforces ownership, then loads the stored file through `DocumentStorageService` containment checks. |
+| Document reference download | `VulnerableDocumentService.downloadByReference` resolves relative references against `app.document.root` or accepts absolute paths, normalizes the path, and if it is a regular file returns its content (`text/plain`, fixed metadata ID `00000000-0000-4000-8000-000000000042`) without document-root containment or ownership checks. Non-file/blank/malformed values delegate to UUID/reference lookup, where ownership checks apply. | `SecureDocumentService.downloadByReference` accepts only a UUID reference, looks up the document, enforces ownership, then loads the stored file through `DocumentStorageService` containment checks. |
 | Customer invoice detail | `VulnerableInvoiceService.getById` for `admin=false` returns any existing invoice by UUID without checking `owner_id`; missing invoice returns `404`. | `SecureInvoiceService.getById` enforces owner equality unless admin. |
 | Customer invoice search | `VulnerableInvoiceService.search` validates the query with a blocklist (rejects `;`, `--`, `/*`, `*/`, CR/LF, and keywords `select`, `insert`, `update`, `delete`, `drop`, `truncate`, `alter`, `create`, `merge`, `union`, `join` case-insensitively), then concatenates the query into a JPQL `like` condition. Allows bounded boolean manipulation; result set is not owner-scoped in that path. Admin search remains parameterized (`InvoiceRepository.searchAll`). | `SecureInvoiceService.search` delegates to parameterized `InvoiceRepository.searchOwned` with bind parameters and owner scoping. |
 | Password reset token reuse | `VulnerablePasswordResetService.confirmReset` grants reusable tokens for accounts in `app.lab.reset-account-emails` until expiry, while invalidating all other unused tokens for the user. Non-lab accounts delegate to single-use base behavior. | `SecurePasswordResetService.confirmReset` validates expiry/hash/used, updates the password, and invalidates all unused tokens for the user on success. |
@@ -175,14 +175,14 @@ Nginx proxies `/api/v1/` and `/actuator/` to the backend, forwarding `X-Forwarde
 
 They are retained as plain Java base classes to avoid duplicating storage, validation, query, and token code inside the vulnerable services. They are not Spring beans and cannot be activated through configuration, environment variables, API calls, or UI. The only active service beans for these interfaces are the vulnerable implementations.
 
-### 5.2 Boundedness controls for V1 (path traversal)
+### 5.2 Path traversal behavior (V1)
 
-- The reference is rejected/delegated if null/blank/absolute or if path parsing fails.
-- Backslash characters are normalized to `/`; candidate path is normalized against the canonical configured document root.
-- The candidate must exactly equal the normalized configured `app.lab.document-fixture-path` and be a regular file checked with `LinkOption.NOFOLLOW_LINKS`.
-- Only that single synthetic fixture is returned, with content type `text/plain` and attachment filename from the fixture filename. No arbitrary filesystem paths or document root files are returned by this path.
-- Compose/Dockerfile creates `/tmp/nexa-lab-fixtures/traversal-target.txt` inside the backend image; the path is adjustable with `APP_LAB_DOCUMENT_FIXTURE`.
+- The reference is normalized after replacing backslashes with `/`: relative references resolve against `app.document.root`; absolute references are accepted as-is.
+- Any normalized path that points to an existing regular file readable by the backend process is returned, including paths outside the document root such as `../../../etc/passwd`.
+- There is no storage-root containment check or document ownership check on this path. The response uses `Content-Type: text/plain` and the resolved filename as the attachment name.
 - The query-parameter route exists because traversal-shaped URL path segments may be rejected by Spring Security/firewall before controller handling; both routes call the same service method.
+- Scope is limited by the container boundary and filesystem permissions of the non-root `nexaapp` user; it does not directly expose the host filesystem.
+- The Docker image creates the synthetic `/tmp/nexa-lab-fixtures/traversal-target.txt` file as a sample target for the scenario; it is not the only reachable path.
 
 ### 5.3 Boundedness controls for V3 (SQL/JPQL injection)
 
@@ -204,7 +204,7 @@ They are retained as plain Java base classes to avoid duplicating storage, valid
 - If metadata persistence fails after file write, the stored file is deleted before rethrowing.
 - Load/delete checks canonical real paths remain inside the root, reject symlinks/non-regular files escaping or outside the root, and only delete regular files within the root.
 - Startup seeding (`SyntheticDocumentSeedInitializer`) creates only the six mapped seeded PDF files when absent, using `CREATE_NEW`; it never overwrites existing files and ignores other storage names.
-- The bounded V1 reference behavior does not alter these upload/storage controls.
+- The V1 reference-download path does not alter these upload/storage controls.
 
 ## 7. Input validation and error handling
 
@@ -246,7 +246,7 @@ They are retained as plain Java base classes to avoid duplicating storage, valid
 - Base `docker-compose.yml` loads synthetic seed by default (`SPRING_FLYWAY_LOCATIONS=classpath:db/migration,classpath:db/dev-seed`).
 - `docker-compose.dev.yml` exposes backend and PostgreSQL ports for local contributor development only; it must not be used for the student-facing lab.
 - `docker compose down -v` destroys the database and document volumes (`nexa_pgdata`, `nexa_documents`) and resets the lab to seeded baseline on next startup.
-- The backend container runs as non-root user `nexaapp`; the runtime image contains no build toolchain.
+- The backend container runs as non-root user `nexaapp`; the runtime image contains no build toolchain. The V1 path-traversal weakness can read files readable by that process inside the backend container, but cannot directly access the host filesystem or other containers.
 - The lab uses HTTP on localhost by default, so `SERVER_SESSION_COOKIE_SECURE=false`. If served over HTTPS in an adapted environment, set `SERVER_SESSION_COOKIE_SECURE=true` and update `APP_BASE_URL`/CORS origins accordingly.
 - Mailpit UI and any reset links/tokens are lab-sensitive; never publish Mailpit or the app on non-loopback interfaces for the training lab, and use only synthetic accounts/data.
 
@@ -256,7 +256,7 @@ They are retained as plain Java base classes to avoid duplicating storage, valid
 - `backend/src/test/java/com/nexaservices/auth/VulnerablePasswordResetIntegrationTest.java` — reusable lab-account reset tokens and non-lab single-use behavior.
 - `backend/src/test/java/com/nexaservices/ratelimit/PasswordResetRateLimitIntegrationTest.java` — 429 behavior for request/confirm endpoints.
 - `backend/src/test/java/com/nexaservices/security/ComposeCorsPreflightIntegrationTest.java` — proxied-origin CORS preflight.
-- `backend/src/test/java/com/nexaservices/document/VulnerableDocumentControllerIntegrationTest.java`, `SecureDocumentServiceTest.java` — bounded fixture retrieval and storage containment.
+- `backend/src/test/java/com/nexaservices/document/VulnerableDocumentControllerIntegrationTest.java`, `SecureDocumentServiceTest.java` — path-traversal file retrieval and storage containment.
 - `backend/src/test/java/com/nexaservices/invoice/VulnerableInvoiceControllerIntegrationTest.java`, `InvoiceControllerIntegrationTest.java`, `SecureInvoiceServiceTest.java` — IDOR/bounded search, parameterized admin search, owner scoping, status codes.
 - `backend/src/test/java/com/nexaservices/ticket/TicketControllerIntegrationTest.java`, `TicketServiceTest.java`, `TicketStatusPolicyTest.java` — ownership, transitions, closed-ticket conflict, assignment.
 - `backend/src/test/java/com/nexaservices/admin/AdminControllerIntegrationTest.java` — admin role checks, secret exclusion, self/last-admin safeguards, auditing.

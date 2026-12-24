@@ -21,7 +21,7 @@ WORKDIR /app
 RUN addgroup --system nexaapp && adduser --system --ingroup nexaapp nexaapp
 
 # Document storage directory — populated by Docker volume at runtime
-# Instructor-only synthetic fixture for the bounded path-resolution scenario.
+# Synthetic sample target for the path-traversal scenario.
 RUN mkdir -p /app/documents /tmp/nexa-lab-fixtures \
     && printf '%s\n' 'Synthetic Nexa Services laboratory fixture.' > /tmp/nexa-lab-fixtures/traversal-target.txt \
     && chown -R nexaapp:nexaapp /app/documents /tmp/nexa-lab-fixtures \
